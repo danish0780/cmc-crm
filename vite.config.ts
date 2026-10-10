@@ -12,6 +12,9 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    watch: {
+      ignored: ['**/release/**', '**/dist-electron/**', '**/uploads/**', '**/*.sqlite*'],
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:5000',

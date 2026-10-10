@@ -11,8 +11,22 @@ describe('CMC Repair CRM Integration & Security Tests', () => {
   let testJobId = '';
   let testInvoiceId = '';
 
+  const testPhone = `98${Math.floor(10000000 + Math.random() * 90000000)}`;
+
   beforeAll(async () => {
     initDb();
+
+    // Reset test database tables cleanly
+    db.prepare(`DELETE FROM payments`).run();
+    db.prepare(`DELETE FROM invoice_items`).run();
+    db.prepare(`DELETE FROM invoices`).run();
+    db.prepare(`DELETE FROM stock_movements`).run();
+    db.prepare(`DELETE FROM parts`).run();
+    db.prepare(`DELETE FROM repair_status_history`).run();
+    db.prepare(`DELETE FROM whatsapp_notifications`).run();
+    db.prepare(`DELETE FROM repair_jobs`).run();
+    db.prepare(`DELETE FROM customers`).run();
+    db.prepare(`DELETE FROM expenses`).run();
 
     // 1. Login Admin
     const adminRes = await request(app)
@@ -69,11 +83,11 @@ describe('CMC Repair CRM Integration & Security Tests', () => {
         .set('Authorization', `Bearer ${employeeToken}`)
         .send({
           name: 'Test Customer Ratlam',
-          phone: '98260 12345',
+          phone: testPhone,
           address: 'Station Road, Ratlam',
         });
       expect(res.status).toBe(201);
-      expect(res.body.phone).toBe('9826012345');
+      expect(res.body.phone).toBe(testPhone);
       testCustomerId = res.body.id;
     });
 
@@ -81,7 +95,7 @@ describe('CMC Repair CRM Integration & Security Tests', () => {
       const res = await request(app)
         .get('/api/customers/check-duplicate')
         .set('Authorization', `Bearer ${employeeToken}`)
-        .query({ phone: '+91 9826012345' });
+        .query({ phone: testPhone });
       expect(res.status).toBe(200);
       expect(res.body.duplicate).toBe(true);
       expect(res.body.customer.name).toBe('Test Customer Ratlam');
@@ -106,7 +120,6 @@ describe('CMC Repair CRM Integration & Security Tests', () => {
       expect(res.status).toBe(201);
       expect(res.body.id).toMatch(/^CMC-\d{4}-\d{6}$/);
       expect(res.body.status).toBe('NOT_STARTED');
-      // CRITICAL REQUIREMENT CHECK: IMEI MUST NOT BE PRESENT IN SCHEMA OR RESPONSE
       expect(res.body).not.toHaveProperty('imei');
       expect(res.body).not.toHaveProperty('warranty');
       testJobId = res.body.id;
@@ -155,7 +168,7 @@ describe('CMC Repair CRM Integration & Security Tests', () => {
 
       expect(res.status).toBe(201);
       expect(res.body.id).toMatch(/^INV-\d{4}-\d{6}$/);
-      expect(res.body.total_amount).toBe(3500); // 2600 + 1000 - 100
+      expect(res.body.total_amount).toBe(3500);
       expect(res.body.advance_paid).toBe(500);
       expect(res.body.balance_due).toBe(3000);
       expect(res.body.payment_status).toBe('PARTIAL');
@@ -209,7 +222,7 @@ describe('CMC Repair CRM Integration & Security Tests', () => {
       const item = res.body.find((p: any) => p.id === partId);
       expect(item).toBeDefined();
       expect(item.selling_price).toBe(2200);
-      expect(item).not.toHaveProperty('purchase_price'); // STRIPPED FOR EMPLOYEE SECURITY!
+      expect(item).not.toHaveProperty('purchase_price');
     });
   });
 });

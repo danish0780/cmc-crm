@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { MobileNav } from './components/MobileNav';
+import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal';
 
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
@@ -34,6 +35,7 @@ const ProtectedLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-cmc-dark flex flex-col">
+      <ForcePasswordChangeModal />
       <Header />
       <div className="flex flex-1">
         <Sidebar />

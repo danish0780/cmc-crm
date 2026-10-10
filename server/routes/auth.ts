@@ -61,6 +61,9 @@ router.post('/login', (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?)
   `).run(sessionId, user.id, token, expiresAt, ipAddress, userAgent);
 
+  const isDefaultPassword = (user.username === 'admin' && bcrypt.compareSync('admin123', user.password_hash)) ||
+                          (user.username === 'employee' && bcrypt.compareSync('emp123', user.password_hash));
+
   logAudit({ user: { userId: user.id, name: user.name, role: user.role, username: user.username, sessionId } } as any, 'LOGIN', 'USER', String(user.id), `Logged in from ${ipAddress}`);
 
   return res.json({
@@ -70,6 +73,7 @@ router.post('/login', (req, res) => {
       username: user.username,
       name: user.name,
       role: user.role,
+      requiresPasswordChange: isDefaultPassword,
     },
   });
 });
@@ -85,12 +89,19 @@ router.post('/logout', authenticateUser, (req: AuthenticatedRequest, res: Respon
 
 // GET /api/auth/me
 router.get('/me', authenticateUser, (req: AuthenticatedRequest, res: Response) => {
+  const user = db.prepare(`SELECT * FROM users WHERE id = ?`).get(req.user?.userId) as any;
+  const isDefaultPassword = user ? (
+    (user.username === 'admin' && bcrypt.compareSync('admin123', user.password_hash)) ||
+    (user.username === 'employee' && bcrypt.compareSync('emp123', user.password_hash))
+  ) : false;
+
   return res.json({
     user: {
       id: req.user?.userId,
       username: req.user?.username,
       name: req.user?.name,
       role: req.user?.role,
+      requiresPasswordChange: isDefaultPassword,
     }
   });
 });

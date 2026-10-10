@@ -3,7 +3,16 @@ import path from 'path';
 import bcrypt from 'bcryptjs';
 import fs from 'fs';
 
-const dbPath = process.env.DATABASE_PATH || 'cmc.sqlite';
+let defaultDbPath = 'cmc.sqlite';
+if (process.env.ELECTRON_USER_DATA) {
+  const electronDataDir = process.env.ELECTRON_USER_DATA;
+  if (!fs.existsSync(electronDataDir)) {
+    fs.mkdirSync(electronDataDir, { recursive: true });
+  }
+  defaultDbPath = path.join(electronDataDir, 'cmc.sqlite');
+}
+
+const dbPath = process.env.DATABASE_PATH || defaultDbPath;
 const absoluteDbPath = path.isAbsolute(dbPath) ? dbPath : path.join(process.cwd(), dbPath);
 
 const db = new Database(absoluteDbPath);

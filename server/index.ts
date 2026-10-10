@@ -75,13 +75,15 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`===================================================`);
-  console.log(`  CMC Repair CRM Backend Server Running`);
-  console.log(`  Port: ${PORT}`);
-  console.log(`  Brand: CMC Complete Mobile Care (Ratlam)`);
-  console.log(`  Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`===================================================`);
-});
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    console.log(`===================================================`);
+    console.log(`  CMC Repair CRM Backend Server Running`);
+    console.log(`  Port: ${PORT}`);
+    console.log(`  Brand: CMC Complete Mobile Care (Ratlam)`);
+    console.log(`  Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`===================================================`);
+  });
+}
 
 export default app;

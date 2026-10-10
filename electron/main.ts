@@ -40,6 +40,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  process.env.ELECTRON_USER_DATA = app.getPath('userData');
   createWindow();
 
   app.on('activate', () => {

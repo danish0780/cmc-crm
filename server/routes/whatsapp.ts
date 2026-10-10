@@ -19,6 +19,17 @@ export async function queueWhatsAppNotification(repairJobId: string, eventType: 
     throw new Error(`Repair job ${repairJobId} not found for WhatsApp notification`);
   }
 
+  // Idempotency check: prevent duplicate notifications within 5 minutes for same job & event
+  const existingNotif = db.prepare(`
+    SELECT id FROM whatsapp_notifications
+    WHERE repair_job_id = ? AND event_type = ? AND created_at >= DATETIME('now', '-5 minutes')
+  `).get(repairJobId, eventType) as any;
+
+  if (existingNotif) {
+    console.log(`WhatsApp notification for ${repairJobId} (${eventType}) already queued recently. Skipping duplicate.`);
+    return existingNotif.id;
+  }
+
   const formattedPhone = formatForWhatsApp(job.customer_phone);
 
   // Formulate Bilingual Hindi/English Message
@@ -69,14 +80,18 @@ CMC Complete Mobile Care में आपका स्वागत है।
     try {
       db.prepare(`UPDATE whatsapp_notifications SET status = 'SENDING' WHERE id = ?`).run(notificationId);
 
+      // Meta Cloud API Payload: send text message with bilingual body & PDF link
+      const payload: any = {
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: formattedPhone,
+        type: 'text',
+        text: { body: messageText },
+      };
+
       const response = await axios.post(
         `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`,
-        {
-          messaging_product: 'whatsapp',
-          to: formattedPhone,
-          type: 'text',
-          text: { body: messageText },
-        },
+        payload,
         {
           headers: {
             Authorization: `Bearer ${cloudApiToken}`,

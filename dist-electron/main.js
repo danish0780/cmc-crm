@@ -40,6 +40,7 @@ function createWindow() {
     });
 }
 electron_1.app.whenReady().then(() => {
+    process.env.ELECTRON_USER_DATA = electron_1.app.getPath('userData');
     createWindow();
     electron_1.app.on('activate', () => {
         if (electron_1.BrowserWindow.getAllWindows().length === 0)

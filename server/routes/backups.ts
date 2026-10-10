@@ -9,6 +9,13 @@ const router = Router();
 // GET /api/backups/export - Download full JSON database backup
 router.get('/export', authenticateUser, requireAdmin, (req: AuthenticatedRequest, res: Response) => {
   try {
+    // Flush WAL journal checkpoint before backup export
+    try {
+      db.pragma('wal_checkpoint(TRUNCATE)');
+    } catch (e) {
+      console.warn('WAL checkpoint notice:', e);
+    }
+
     const backupData = {
       version: '1.0.0',
       exportedAt: new Date().toISOString(),
