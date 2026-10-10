@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CMC Mobile Repair</string>
+    <string name="title_activity_main">CMC Mobile Repair</string>
+    <string name="package_name">com.cmc.completemobilecare</string>
+    <string name="custom_url_scheme">com.cmc.completemobilecare</string>
+</resources>

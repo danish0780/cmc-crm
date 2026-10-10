@@ -1,0 +1,95 @@
+{
+  "name": "cmc",
+  "version": "1.0.0",
+  "description": "CMC Complete Mobile Care CRM - Mobile Repair Shop Management System",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev:server": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
+    "build:web": "tsc && vite build",
+    "build": "npm run build:web",
+    "start": "cross-env NODE_ENV=production tsx server/index.ts",
+    "test": "vitest run",
+    "electron:dev": "concurrently \"npm run dev:web\" \"wait-on http://localhost:3000 && electron .\"",
+    "electron:build": "npm run build:web && tsc -p tsconfig.json && electron-builder --win",
+    "cap:add:android": "cap add android",
+    "cap:sync": "npm run build:web && cap sync android",
+    "cap:open:android": "cap open android"
+  },
+  "keywords": [
+    "mobile-repair",
+    "crm",
+    "cmc",
+    "ratlam",
+    "job-cards",
+    "inventory"
+  ],
+  "author": "CMC Complete Mobile Care",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.13.0",
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.4.1",
+    "clsx": "^2.1.1",
+    "cors": "^2.8.5",
+    "csv-parse": "^5.6.0",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "lucide-react": "^1.16.0",
+    "multer": "^2.0.2",
+    "pdfkit": "^0.17.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.18.4",
+    "recharts": "^2.15.4",
+    "tailwind-merge": "^3.3.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@capacitor-community/contacts": "^6.0.0",
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3 font",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^24.9.0",
+    "@types/pdfkit": "^0.13.9",
+    "@types/react": "^19.2.2 font",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.4.21",
+    "concurrently": "^9.2.0",
+    "cross-env": "^7.0.3",
+    "electron": "^38.3.0",
+    "electron-builder": "^26.0.16",
+    "postcss": "^8.5.3",
+    "supertest": "^7.1.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.3",
+    "vite": "^6.3.1",
+    "vitest": "^3.2.4",
+    "wait-on": "^8.0.3"
+  },
+  "build": {
+    "appId": "com.cmc.completemobilecare",
+    "productName": "CMC Complete Mobile Care",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "server/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/icon.ico"
+    }
+  }
+}

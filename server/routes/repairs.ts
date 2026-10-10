@@ -1,0 +1,301 @@
+import { Router, Response } from 'express';
+import db from '../db';
+import { authenticateUser, requireEmployeeOrAdmin, AuthenticatedRequest, logAudit } from '../middleware/auth';
+import { generateJobCardPdf } from './pdf';
+import { queueWhatsAppNotification } from './whatsapp';
+
+const router = Router();
+
+// Utility to generate unique Job ID safely (CMC-2026-000001)
+export function generateNextJobId(): string {
+  const currentYear = new Date().getFullYear();
+  const prefix = `CMC-${currentYear}-`;
+
+  const lastJob = db.prepare(`
+    SELECT id FROM repair_jobs 
+    WHERE id LIKE ? 
+    ORDER BY id DESC LIMIT 1
+  `).get(`${prefix}%`) as any;
+
+  let nextNum = 1;
+  if (lastJob && lastJob.id) {
+    const parts = lastJob.id.split('-');
+    if (parts.length === 3) {
+      const parsed = parseInt(parts[2], 10);
+      if (!isNaN(parsed)) {
+        nextNum = parsed + 1;
+      }
+    }
+  }
+
+  const paddedNum = String(nextNum).padStart(6, '0');
+  return `${prefix}${paddedNum}`;
+}
+
+// GET /api/repairs/dashboard-counts - Operational counts (Asia/Kolkata date filter)
+router.get('/dashboard-counts', authenticateUser, requireEmployeeOrAdmin, (_req: AuthenticatedRequest, res: Response) => {
+  // Asia/Kolkata (+05:30) date string
+  const now = new Date();
+  const kolkataOffset = 5.5 * 60 * 60 * 1000;
+  const kolkataDate = new Date(now.getTime() + kolkataOffset).toISOString().split('T')[0];
+
+  // 1. Mobiles Received today
+  const receivedToday = db.prepare(`
+    SELECT COUNT(*) as count FROM repair_jobs 
+    WHERE DATE(received_at, '+05:30') = ?
+  `).get(kolkataDate) as any;
+
+  // 2. Mobiles Completed today (Marked DONE today)
+  const completedToday = db.prepare(`
+    SELECT COUNT(*) as count FROM repair_jobs 
+    WHERE status = 'DONE' AND DATE(actual_completion_date, '+05:30') = ?
+  `).get(kolkataDate) as any;
+
+  // 3. Current Pending Jobs by status
+  const notStarted = db.prepare(`SELECT COUNT(*) as count FROM repair_jobs WHERE status = 'NOT_STARTED'`).get() as any;
+  const inProgress = db.prepare(`SELECT COUNT(*) as count FROM repair_jobs WHERE status = 'IN_PROGRESS'`).get() as any;
+  const donePendingDelivery = db.prepare(`SELECT COUNT(*) as count FROM repair_jobs WHERE status = 'DONE' AND actual_delivery_date IS NULL`).get() as any;
+
+  return res.json({
+    date: kolkataDate,
+    receivedToday: receivedToday.count,
+    completedToday: completedToday.count,
+    notStarted: notStarted.count,
+    inProgress: inProgress.count,
+    donePendingDelivery: donePendingDelivery.count,
+  });
+});
+
+// GET /api/repairs - Search & filter repair jobs
+router.get('/', authenticateUser, requireEmployeeOrAdmin, (req: AuthenticatedRequest, res: Response) => {
+  const { status, filterDate, search, limit = 50, offset = 0 } = req.query;
+
+  let sql = `
+    SELECT r.*, c.name as customer_name, c.phone as customer_phone, u.name as created_by_name
+    FROM repair_jobs r
+    JOIN customers c ON r.customer_id = c.id
+    LEFT JOIN users u ON r.created_by = u.id
+    WHERE 1=1
+  `;
+  const params: any[] = [];
+
+  if (status && (status === 'NOT_STARTED' || status === 'IN_PROGRESS' || status === 'DONE')) {
+    sql += ` AND r.status = ?`;
+    params.push(status);
+  }
+
+  if (filterDate === 'received_today') {
+    const kolkataDate = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+    sql += ` AND DATE(r.received_at, '+05:30') = ?`;
+    params.push(kolkataDate);
+  } else if (filterDate === 'completed_today') {
+    const kolkataDate = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+    sql += ` AND r.status = 'DONE' AND DATE(r.actual_completion_date, '+05:30') = ?`;
+    params.push(kolkataDate);
+  }
+
+  if (search && typeof search === 'string' && search.trim() !== '') {
+    const q = `%${search.trim()}%`;
+    sql += ` AND (r.id LIKE ? OR c.name LIKE ? OR c.phone LIKE ? OR r.brand LIKE ? OR r.model LIKE ?)`;
+    params.push(q, q, q, q, q);
+  }
+
+  sql += ` ORDER BY r.received_at DESC LIMIT ? OFFSET ?`;
+  params.push(parseInt(String(limit), 10), parseInt(String(offset), 10));
+
+  const jobs = db.prepare(sql).all(...params);
+  return res.json(jobs);
+});
+
+// GET /api/repairs/:id - Single repair job details with history & PDF status
+router.get('/:id', authenticateUser, requireEmployeeOrAdmin, (req: AuthenticatedRequest, res: Response) => {
+  const id = String(req.params.id);
+
+  const job = db.prepare(`
+    SELECT r.*, c.name as customer_name, c.phone as customer_phone, c.address as customer_address,
+           u1.name as created_by_name, u2.name as updated_by_name
+    FROM repair_jobs r
+    JOIN customers c ON r.customer_id = c.id
+    LEFT JOIN users u1 ON r.created_by = u1.id
+    LEFT JOIN users u2 ON r.updated_by = u2.id
+    WHERE r.id = ?
+  `).get(id) as any;
+
+  if (!job) {
+    return res.status(404).json({ error: 'Repair job not found.' });
+  }
+
+  const statusHistory = db.prepare(`
+    SELECT h.*, u.name as changed_by_name
+    FROM repair_status_history h
+    LEFT JOIN users u ON h.changed_by = u.id
+    WHERE h.repair_job_id = ?
+    ORDER BY h.created_at ASC
+  `).all(id);
+
+  return res.json({ job, statusHistory });
+});
+
+// POST /api/repairs - Create new repair job
+router.post('/', authenticateUser, requireEmployeeOrAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const {
+    customerId,
+    brand,
+    model,
+    color,
+    reportedProblem,
+    deviceCondition,
+    accessoriesReceived,
+    repairNotes,
+    estimatedCost = 0,
+    advancePayment = 0,
+    expectedDeliveryDate,
+  } = req.body;
+
+  if (!customerId || !brand || !model || !reportedProblem || !deviceCondition) {
+    return res.status(400).json({ error: 'Customer, Brand, Model, Reported Problem, and Device Condition are required.' });
+  }
+
+  const customer = db.prepare(`SELECT * FROM customers WHERE id = ?`).get(customerId) as any;
+  if (!customer) {
+    return res.status(404).json({ error: 'Customer not found.' });
+  }
+
+  const jobId = generateNextJobId();
+  const userId = req.user!.userId;
+  const receivedAt = new Date().toISOString();
+
+  // Insert repair job with default status 'NOT_STARTED'
+  db.prepare(`
+    INSERT INTO repair_jobs (
+      id, customer_id, received_at, brand, model, color, reported_problem,
+      device_condition, accessories_received, repair_notes, estimated_cost, advance_payment,
+      expected_delivery_date, status, created_by, updated_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NOT_STARTED', ?, ?)
+  `).run(
+    jobId, customerId, receivedAt, brand.trim(), model.trim(), color?.trim() || null,
+    reportedProblem.trim(), deviceCondition.trim(), accessoriesReceived?.trim() || null,
+    repairNotes?.trim() || null, Number(estimatedCost), Number(advancePayment),
+    expectedDeliveryDate || null, userId, userId
+  );
+
+  // Record initial status history
+  db.prepare(`
+    INSERT INTO repair_status_history (repair_job_id, previous_status, new_status, changed_by, notes)
+    VALUES (?, NULL, 'NOT_STARTED', ?, 'Job created')
+  `).run(jobId, userId);
+
+  logAudit(req, 'CREATE_REPAIR_JOB', 'REPAIR_JOB', jobId, `Created repair job for ${customer.name} (${brand} ${model})`);
+
+  // Generate Mandatory Job Card PDF
+  let pdfPath = '';
+  try {
+    pdfPath = await generateJobCardPdf(jobId);
+  } catch (pdfErr) {
+    console.error('Failed to generate Job Card PDF:', pdfErr);
+  }
+
+  // Trigger Event A: New Repair Job WhatsApp notification
+  try {
+    await queueWhatsAppNotification(jobId, 'NEW_JOB', pdfPath);
+  } catch (waErr) {
+    console.error('Failed to queue WhatsApp notification:', waErr);
+  }
+
+  const createdJob = db.prepare(`
+    SELECT r.*, c.name as customer_name, c.phone as customer_phone
+    FROM repair_jobs r
+    JOIN customers c ON r.customer_id = c.id
+    WHERE r.id = ?
+  `).get(jobId);
+
+  return res.status(201).json(createdJob);
+});
+
+// PUT /api/repairs/:id/status - Update repair job status with transition rules
+router.put('/:id/status', authenticateUser, requireEmployeeOrAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const id = String(req.params.id);
+  const { status: newStatus, notes } = req.body;
+
+  if (!newStatus || (newStatus !== 'NOT_STARTED' && newStatus !== 'IN_PROGRESS' && newStatus !== 'DONE')) {
+    return res.status(400).json({ error: 'Status must be NOT_STARTED, IN_PROGRESS, or DONE.' });
+  }
+
+  const currentJob = db.prepare(`SELECT * FROM repair_jobs WHERE id = ?`).get(id) as any;
+  if (!currentJob) {
+    return res.status(404).json({ error: 'Repair job not found.' });
+  }
+
+  const previousStatus = currentJob.status;
+  if (previousStatus === newStatus) {
+    return res.json({ message: 'Status is already set to ' + newStatus, job: currentJob });
+  }
+
+  const userId = req.user!.userId;
+  let completionDate = currentJob.actual_completion_date;
+
+  if (newStatus === 'DONE' && previousStatus !== 'DONE') {
+    completionDate = new Date().toISOString();
+  }
+
+  db.prepare(`
+    UPDATE repair_jobs
+    SET status = ?, actual_completion_date = ?, updated_by = ?, updated_at = DATETIME('now')
+    WHERE id = ?
+  `).run(newStatus, completionDate, userId, id);
+
+  // Record status history
+  db.prepare(`
+    INSERT INTO repair_status_history (repair_job_id, previous_status, new_status, changed_by, notes)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(id, previousStatus, newStatus, userId, notes || `Status changed to ${newStatus}`);
+
+  logAudit(req, 'UPDATE_REPAIR_STATUS', 'REPAIR_JOB', id, `Status updated from ${previousStatus} to ${newStatus}`);
+
+  // Trigger Event B: Repair marked DONE notification (ONLY when transitioning to DONE)
+  if (newStatus === 'DONE' && previousStatus !== 'DONE') {
+    try {
+      const pdfPath = await generateJobCardPdf(id);
+      await queueWhatsAppNotification(id, 'REPAIR_DONE', pdfPath);
+    } catch (waErr) {
+      console.error('Failed to trigger completion WhatsApp notification:', waErr);
+    }
+  }
+
+  const updatedJob = db.prepare(`
+    SELECT r.*, c.name as customer_name, c.phone as customer_phone
+    FROM repair_jobs r
+    JOIN customers c ON r.customer_id = c.id
+    WHERE r.id = ?
+  `).get(id);
+
+  return res.json(updatedJob);
+});
+
+// PUT /api/repairs/:id/delivery-confirm - Record physical delivery to customer
+router.put('/:id/delivery-confirm', authenticateUser, requireEmployeeOrAdmin, (req: AuthenticatedRequest, res: Response) => {
+  const id = String(req.params.id);
+  const currentJob = db.prepare(`SELECT * FROM repair_jobs WHERE id = ?`).get(id) as any;
+
+  if (!currentJob) {
+    return res.status(404).json({ error: 'Repair job not found.' });
+  }
+
+  if (currentJob.status !== 'DONE') {
+    return res.status(400).json({ error: 'Repair must be marked DONE before physical delivery confirmation.' });
+  }
+
+  const actualDeliveryDate = new Date().toISOString();
+  db.prepare(`
+    UPDATE repair_jobs
+    SET actual_delivery_date = ?, updated_by = ?, updated_at = DATETIME('now')
+    WHERE id = ?
+  `).run(actualDeliveryDate, req.user!.userId, id);
+
+  logAudit(req, 'CONFIRM_DELIVERY', 'REPAIR_JOB', id, `Physical delivery confirmed`);
+
+  const updatedJob = db.prepare(`SELECT * FROM repair_jobs WHERE id = ?`).get(id);
+  return res.json(updatedJob);
+});
+
+export default router;
