@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
 import { User } from '../types';
+import { isElectron, isCapacitor } from '../utils/platform';
 
 interface AuthContextType {
   user: User | null;
@@ -13,19 +14,31 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Authoritative production backend URL
+const PRODUCTION_BACKEND_URL = 'https://cmc-backend-qwjf.onrender.com';
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('cmc_token'));
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // If VITE_API_URL is configured, use it. Otherwise, on mobile devices (Capacitor https://localhost scheme),
-    // default to the live Render backend URL. On web browsers, relative paths are preserved.
+    // Determine API Base URL centrally:
+    // 1. Explicit environment override takes precedence if supplied
+    // 2. Electron packaged desktop (file: protocol) and Capacitor mobile (capacitor: / ionic:) MUST connect to live production backend
+    // 3. Web browsers connect to same-origin or explicit VITE_API_URL
     if (import.meta.env.VITE_API_URL) {
       axios.defaults.baseURL = import.meta.env.VITE_API_URL;
-    } else if (typeof window !== 'undefined' && (window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-      // For mobile app webviews running under localhost/capacitor scheme
-      axios.defaults.baseURL = 'https://cmc-backend-qwjf.onrender.com';
+    } else if (
+      isElectron() ||
+      isCapacitor() ||
+      (typeof window !== 'undefined' &&
+        (window.location.protocol === 'file:' ||
+          window.location.protocol === 'capacitor:' ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1'))
+    ) {
+      axios.defaults.baseURL = PRODUCTION_BACKEND_URL;
     }
 
     if (token) {
