@@ -1,7 +1,8 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Logo } from './Logo';
-import { LogOut, User as UserIcon, ShieldAlert } from 'lucide-react';
+import { HeaderDownloads } from './HeaderDownloads';
+import { LogOut, User as UserIcon } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const { user, logout, isAdmin } = useAuth();
@@ -10,7 +11,10 @@ export const Header: React.FC = () => {
     <header className="sticky top-0 z-40 bg-cmc-charcoal/95 backdrop-blur-md border-b border-cmc-border px-4 py-3 flex items-center justify-between">
       <Logo size="sm" showSubtext={false} />
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
+        {/* Header Downloads dropdown button (Web: APK+EXE, Electron: APK only, Android: Hidden) */}
+        <HeaderDownloads />
+
         {/* User Role Badge */}
         <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cmc-card border border-cmc-border text-xs font-medium">
           <div className="p-1 rounded-lg bg-cmc-red/20 text-cmc-red">
