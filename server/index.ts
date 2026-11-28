@@ -19,6 +19,7 @@ import reportRoutes from './routes/reports';
 import settingRoutes from './routes/settings';
 import backupRoutes from './routes/backups';
 import auditRoutes from './routes/audit';
+import releaseRoutes from './routes/releases';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -62,6 +63,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/settings', settingRoutes);
 app.use('/api/backups', backupRoutes);
 app.use('/api/audit-logs', auditRoutes);
+app.use('/api/releases', releaseRoutes);
 
 // Health check endpoint
 app.get('/api/health', async (_req, res) => {

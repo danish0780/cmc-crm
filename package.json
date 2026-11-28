@@ -13,7 +13,7 @@
     "db:migrate:postgres": "tsx server/migrate.ts",
     "test": "vitest run",
     "electron:dev": "concurrently \"npm run dev:web\" \"wait-on http://localhost:3000 && electron .\"",
-    "electron:build": "npm run build:web && tsc -p tsconfig.json && electron-builder --win",
+    "electron:build": "npm run build:web && tsc -p tsconfig.electron.json && electron-builder --win",
     "cap:add:android": "cap add android",
     "cap:add:ios": "cap add ios",
     "cap:sync": "npm run build:web && cap sync android",
