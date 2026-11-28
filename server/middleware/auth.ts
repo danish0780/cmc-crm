@@ -1,8 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
+import { ParamsDictionary, Query } from 'express-serve-static-core';
 import { verifyToken, TokenPayload } from '../utils/jwt';
 import { queryOne, execute } from '../db';
 
-export interface AuthenticatedRequest extends Request {
+export interface AuthenticatedRequest<
+  P = ParamsDictionary,
+  ResBody = any,
+  ReqBody = any,
+  ReqQuery = Query
+> extends Request<P, ResBody, ReqBody, ReqQuery> {
   user?: TokenPayload;
 }
 
