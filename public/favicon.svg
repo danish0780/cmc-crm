@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background subtle gradient -->
+    <radialGradient id="bgGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#252A34" />
+      <stop offset="100%" stop-color="#0F1115" />
+    </radialGradient>
+    
+    <!-- Red glowing accent dot -->
+    <radialGradient id="redGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF3B30" />
+      <stop offset="80%" stop-color="#E30613" />
+      <stop offset="100%" stop-color="#99000B" />
+    </radialGradient>
+
+    <!-- Drop Shadow Filter -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Circular Dark Background -->
+  <circle cx="256" cy="256" r="236" fill="url(#bgGrad)" stroke="#2E3440" stroke-width="14" filter="url(#shadow)" />
+
+  <!-- Inner border ring -->
+  <circle cx="256" cy="256" r="226" fill="none" stroke="#E30613" stroke-width="3" stroke-opacity="0.35" />
+
+  <!-- Red Accent Dot / Swoosh Indicator -->
+  <circle cx="380" cy="136" r="28" fill="url(#redGlow)" stroke="#FFFFFF" stroke-width="3.5" />
+
+  <!-- Bold White CMC Monogram -->
+  <text x="256" y="305" 
+        font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" 
+        font-size="160" 
+        font-weight="900" 
+        font-style="normal"
+        letter-spacing="10" 
+        fill="#FFFFFF" 
+        text-anchor="middle">CMC</text>
+
+  <!-- Red Accent Indicator Bar Under CMC -->
+  <rect x="180" y="342" width="152" height="12" rx="6" fill="#E30613" />
+</svg>
