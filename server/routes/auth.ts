@@ -84,8 +84,16 @@ router.post('/login', async (req, res) => {
     // Clean up expired sessions first
     await execute(`DELETE FROM sessions WHERE expires_at <= DATETIME('now')`);
 
-    const maxSessionsSetting = await queryOne<any>(`SELECT value FROM settings WHERE key = 'max_concurrent_sessions'`);
-    const maxSessions = parseInt(maxSessionsSetting?.value || '3', 10);
+    let maxSessions = 3;
+    try {
+      const maxSessionsSetting = await queryOne<any>(`SELECT value FROM settings WHERE key = 'max_concurrent_sessions'`);
+      if (maxSessionsSetting?.value) {
+        maxSessions = parseInt(maxSessionsSetting.value, 10);
+      }
+    } catch (e) {
+      // In case settings table uses shop_name schema or lacks key/value
+      maxSessions = 3;
+    }
 
     const activeSessions = await queryOne<any>(`SELECT COUNT(*) as count FROM sessions WHERE expires_at > DATETIME('now')`);
 
