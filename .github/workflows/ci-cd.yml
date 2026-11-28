@@ -45,12 +45,13 @@ jobs:
       - name: Build Production Frontend
         run: npm run build:web
 
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
+      - name: Prepare SPA 404 Fallback
+        run: cp dist/index.html dist/404.html
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: frontend-dist
           path: dist/
-          retention-days: 7
 
   deploy:
     name: Production Deployment Trigger
@@ -66,23 +67,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Download Build Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: frontend-dist
-          path: ./dist
-
-      - name: Copy index.html to 404.html for SPA Fallback
-        run: cp ./dist/index.html ./dist/404.html
-
-      - name: Setup GitHub Pages
-        uses: actions/configure-pages@v4
-
-      - name: Upload Pages Artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: './dist'
-
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
