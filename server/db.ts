@@ -2,10 +2,13 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import Database from 'better-sqlite3';
-import { Pool, PoolClient } from 'pg';
+import { Pool, PoolClient, types } from 'pg';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 import fs from 'fs';
+
+// Parse PostgreSQL NUMERIC/DECIMAL (OID 1700) to JavaScript float
+types.setTypeParser(1700, (val: string) => parseFloat(val));
 
 export const isPostgres = !!process.env.DATABASE_URL;
 

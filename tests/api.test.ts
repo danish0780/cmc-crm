@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 import app from '../server/index';
-import db, { initDb } from '../server/db';
+import { initDb, execute, isPostgres } from '../server/db';
 import { generateJobCardPdf } from '../server/routes/pdf';
 
 describe('CMC Repair CRM Integration & Security Tests', () => {
@@ -16,17 +16,19 @@ describe('CMC Repair CRM Integration & Security Tests', () => {
   beforeAll(async () => {
     initDb();
 
-    // Reset test database tables cleanly
-    db.prepare(`DELETE FROM payments`).run();
-    db.prepare(`DELETE FROM invoice_items`).run();
-    db.prepare(`DELETE FROM invoices`).run();
-    db.prepare(`DELETE FROM stock_movements`).run();
-    db.prepare(`DELETE FROM parts`).run();
-    db.prepare(`DELETE FROM repair_status_history`).run();
-    db.prepare(`DELETE FROM whatsapp_notifications`).run();
-    db.prepare(`DELETE FROM repair_jobs`).run();
-    db.prepare(`DELETE FROM customers`).run();
-    db.prepare(`DELETE FROM expenses`).run();
+    if (!isPostgres) {
+      // Reset test database tables cleanly in SQLite local mode
+      await execute(`DELETE FROM payments`);
+      await execute(`DELETE FROM invoice_items`);
+      await execute(`DELETE FROM invoices`);
+      await execute(`DELETE FROM stock_movements`);
+      await execute(`DELETE FROM parts`);
+      await execute(`DELETE FROM repair_status_history`);
+      await execute(`DELETE FROM whatsapp_notifications`);
+      await execute(`DELETE FROM repair_jobs`);
+      await execute(`DELETE FROM customers`);
+      await execute(`DELETE FROM expenses`);
+    }
 
     // 1. Login Admin
     const adminRes = await request(app)

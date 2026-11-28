@@ -2,32 +2,28 @@ import { describe, it, expect } from 'vitest';
 import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
-import db from '../server/db';
+import { queryAll } from '../server/db';
 
 describe('Backup and Restore End-to-End Verification', () => {
-  it('Exports database JSON backup and restores it into a separate test database without corrupting data', () => {
+  it('Exports database JSON backup and restores it into a separate test database without corrupting data', async () => {
     // 1. Export backup payload
-    try {
-      db.pragma('wal_checkpoint(TRUNCATE)');
-    } catch (e) {}
-
     const backupData = {
       version: '1.0.0',
       exportedAt: new Date().toISOString(),
       exportedBy: 'admin',
-      users: db.prepare(`SELECT id, username, name, role, is_active, created_at FROM users`).all(),
-      customers: db.prepare(`SELECT * FROM customers`).all(),
-      repairJobs: db.prepare(`SELECT * FROM repair_jobs`).all(),
-      repairStatusHistory: db.prepare(`SELECT * FROM repair_status_history`).all(),
-      parts: db.prepare(`SELECT * FROM parts`).all(),
-      stockMovements: db.prepare(`SELECT * FROM stock_movements`).all(),
-      invoices: db.prepare(`SELECT * FROM invoices`).all(),
-      invoiceItems: db.prepare(`SELECT * FROM invoice_items`).all(),
-      payments: db.prepare(`SELECT * FROM payments`).all(),
-      expenses: db.prepare(`SELECT * FROM expenses`).all(),
-      whatsappNotifications: db.prepare(`SELECT * FROM whatsapp_notifications`).all(),
-      settings: db.prepare(`SELECT * FROM settings`).all(),
-      auditLogs: db.prepare(`SELECT * FROM audit_logs`).all(),
+      users: await queryAll(`SELECT id, username, name, role, is_active, created_at FROM users`),
+      customers: await queryAll(`SELECT * FROM customers`),
+      repairJobs: await queryAll(`SELECT * FROM repair_jobs`),
+      repairStatusHistory: await queryAll(`SELECT * FROM repair_status_history`),
+      parts: await queryAll(`SELECT * FROM parts`),
+      stockMovements: await queryAll(`SELECT * FROM stock_movements`),
+      invoices: await queryAll(`SELECT * FROM invoices`),
+      invoiceItems: await queryAll(`SELECT * FROM invoice_items`),
+      payments: await queryAll(`SELECT * FROM payments`),
+      expenses: await queryAll(`SELECT * FROM expenses`),
+      whatsappNotifications: await queryAll(`SELECT * FROM whatsapp_notifications`),
+      settings: await queryAll(`SELECT * FROM settings`),
+      auditLogs: await queryAll(`SELECT * FROM audit_logs`),
     };
 
     expect(backupData).toHaveProperty('customers');
@@ -52,31 +48,38 @@ describe('Backup and Restore End-to-End Verification', () => {
 
     // 3. Perform Restore into isolated test database
     testDb.transaction(() => {
+      const toSqliteVal = (val: any) => {
+        if (val === null || val === undefined) return null;
+        if (val instanceof Date) return val.toISOString();
+        if (typeof val === 'object') return JSON.stringify(val);
+        return val;
+      };
+
       if (Array.isArray(backupData.customers)) {
         const stmt = testDb.prepare(`INSERT INTO customers (id, name, phone, alt_phone, address, email, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
         for (const c of backupData.customers as any[]) {
-          stmt.run(c.id, c.name, c.phone, c.alt_phone, c.address, c.email, c.notes, c.created_at, c.updated_at);
+          stmt.run(c.id, c.name, c.phone, c.alt_phone, c.address, c.email, c.notes, toSqliteVal(c.created_at), toSqliteVal(c.updated_at));
         }
       }
 
       if (Array.isArray(backupData.repairJobs)) {
         const stmt = testDb.prepare(`INSERT INTO repair_jobs (id, customer_id, received_at, brand, model, color, reported_problem, device_condition, accessories_received, repair_notes, estimated_cost, advance_payment, expected_delivery_date, actual_completion_date, actual_delivery_date, status, created_by, updated_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
         for (const r of backupData.repairJobs as any[]) {
-          stmt.run(r.id, r.customer_id, r.received_at, r.brand, r.model, r.color, r.reported_problem, r.device_condition, r.accessories_received, r.repair_notes, r.estimated_cost, r.advance_payment, r.expected_delivery_date, r.actual_completion_date, r.actual_delivery_date, r.status, r.created_by, r.updated_by, r.created_at, r.updated_at);
+          stmt.run(r.id, r.customer_id, toSqliteVal(r.received_at), r.brand, r.model, r.color, r.reported_problem, r.device_condition, r.accessories_received, r.repair_notes, r.estimated_cost, r.advance_payment, r.expected_delivery_date, toSqliteVal(r.actual_completion_date), toSqliteVal(r.actual_delivery_date), r.status, r.created_by, r.updated_by, toSqliteVal(r.created_at), toSqliteVal(r.updated_at));
         }
       }
 
       if (Array.isArray(backupData.parts)) {
         const stmt = testDb.prepare(`INSERT INTO parts (id, sku, name, category, compatible_models, quantity, min_threshold, purchase_price, selling_price, supplier_name, supplier_phone, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
         for (const p of backupData.parts as any[]) {
-          stmt.run(p.id, p.sku, p.name, p.category, p.compatible_models, p.quantity, p.min_threshold, p.purchase_price, p.selling_price, p.supplier_name, p.supplier_phone, p.created_at, p.updated_at);
+          stmt.run(p.id, p.sku, p.name, p.category, p.compatible_models, p.quantity, p.min_threshold, p.purchase_price, p.selling_price, p.supplier_name, p.supplier_phone, toSqliteVal(p.created_at), toSqliteVal(p.updated_at));
         }
       }
 
       if (Array.isArray(backupData.payments)) {
         const stmt = testDb.prepare(`INSERT INTO payments (id, invoice_id, customer_id, repair_job_id, amount, payment_method, reference_no, payment_date, notes, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
         for (const pm of backupData.payments as any[]) {
-          stmt.run(pm.id, pm.invoice_id, pm.customer_id, pm.repair_job_id, pm.amount, pm.payment_method, pm.reference_no, pm.payment_date, pm.notes, pm.created_by, pm.created_at);
+          stmt.run(pm.id, pm.invoice_id, pm.customer_id, pm.repair_job_id, pm.amount, pm.payment_method, pm.reference_no, toSqliteVal(pm.payment_date), pm.notes, pm.created_by, toSqliteVal(pm.created_at));
         }
       }
     })();
