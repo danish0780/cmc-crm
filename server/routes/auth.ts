@@ -152,6 +152,9 @@ router.post('/logout', authenticateUser, async (req: AuthenticatedRequest, res: 
 
 // GET /api/auth/me
 router.get('/me', authenticateUser, async (req: AuthenticatedRequest, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   try {
     const user = await queryOne<any>(`SELECT * FROM users WHERE id = ?`, [req.user?.userId]);
     const isDefaultPassword = user ? (

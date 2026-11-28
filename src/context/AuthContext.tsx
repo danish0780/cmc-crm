@@ -30,9 +30,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (token) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      axios.get('/api/auth/me')
+      axios.get('/api/auth/me', {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
+      })
         .then(res => {
-          setUser(res.data.user);
+          if (res.data && res.data.user) {
+            setUser(res.data.user);
+          }
         })
         .catch(() => {
           logout();
