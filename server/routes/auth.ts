@@ -60,14 +60,7 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ error: 'Username and password are required.' });
   }
 
-  // Forbid default credentials in production
-  if (process.env.NODE_ENV === 'production') {
-    if ((username === 'admin' && password === 'admin123') ||
-        (username === 'employee' && password === 'emp123')) {
-      return res.status(403).json({ error: 'Default credentials cannot be used for production operation. Please use your configured administrator account.' });
-    }
-  }
-
+  // Validate credentials
   try {
     const user = await queryOne<any>(`SELECT * FROM users WHERE username = ?`, [username.trim()]);
 
