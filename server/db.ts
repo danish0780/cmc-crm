@@ -267,6 +267,159 @@ export function initDb() {
     CREATE INDEX IF NOT EXISTS idx_repairs_customer ON repair_jobs(customer_id);
     CREATE INDEX IF NOT EXISTS idx_repairs_status ON repair_jobs(status);
     CREATE INDEX IF NOT EXISTS idx_repairs_received ON repair_jobs(received_at);
+    CREATE TABLE IF NOT EXISTS parts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sku TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('SCREEN', 'BATTERY', 'CHARGING_PORT', 'CAMERA', 'SPEAKER', 'BACK_GLASS', 'OTHER')),
+      compatible_models TEXT,
+      quantity INTEGER NOT NULL DEFAULT 0,
+      min_threshold INTEGER NOT NULL DEFAULT 5,
+      purchase_price REAL NOT NULL,
+      selling_price REAL NOT NULL,
+      supplier_name TEXT,
+      supplier_phone TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_parts_sku ON parts(sku);
+    CREATE INDEX IF NOT EXISTS idx_parts_category ON parts(category);
+
+    CREATE TABLE IF NOT EXISTS stock_movements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      part_id INTEGER NOT NULL,
+      movement_type TEXT NOT NULL CHECK(movement_type IN ('PURCHASE', 'USAGE', 'ADJUSTMENT', 'RETURN')),
+      quantity INTEGER NOT NULL,
+      reference_type TEXT CHECK(reference_type IN ('REPAIR_JOB', 'MANUAL_ADJUSTMENT', 'SUPPLIER_INVOICE')),
+      reference_id TEXT,
+      notes TEXT,
+      created_by INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE CASCADE,
+      FOREIGN KEY (created_by) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS invoices (
+      id TEXT PRIMARY KEY,
+      repair_job_id TEXT UNIQUE,
+      customer_id INTEGER NOT NULL,
+      labor_charges REAL NOT NULL DEFAULT 0.0,
+      discount REAL NOT NULL DEFAULT 0.0,
+      tax_amount REAL NOT NULL DEFAULT 0.0,
+      total_amount REAL NOT NULL,
+      advance_paid REAL NOT NULL DEFAULT 0.0,
+      balance_due REAL NOT NULL,
+      payment_status TEXT NOT NULL CHECK(payment_status IN ('PAID', 'PARTIAL', 'UNPAID')) DEFAULT 'UNPAID',
+      created_by INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id) ON DELETE SET NULL,
+      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT,
+      FOREIGN KEY (created_by) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS invoice_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      invoice_id TEXT NOT NULL,
+      item_type TEXT NOT NULL CHECK(item_type IN ('PART', 'LABOR')),
+      part_id INTEGER,
+      description TEXT NOT NULL,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      unit_price REAL NOT NULL,
+      total_price REAL NOT NULL,
+      FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
+      FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      invoice_id TEXT NOT NULL,
+      customer_id INTEGER NOT NULL,
+      repair_job_id TEXT,
+      amount REAL NOT NULL,
+      payment_method TEXT NOT NULL CHECK(payment_method IN ('CASH', 'UPI')),
+      reference_no TEXT,
+      payment_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+      notes TEXT,
+      created_by INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
+      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT,
+      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id) ON DELETE SET NULL,
+      FOREIGN KEY (created_by) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS expenses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category TEXT NOT NULL CHECK(category IN ('RENT', 'ELECTRICITY', 'TEA_SNACKS', 'TOOLS', 'SALARY', 'MISC')),
+      amount REAL NOT NULL,
+      description TEXT,
+      expense_date DATE NOT NULL,
+      payment_method TEXT NOT NULL CHECK(payment_method IN ('CASH', 'UPI')),
+      created_by INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (created_by) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS repair_status_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      repair_job_id TEXT NOT NULL,
+      old_status TEXT NOT NULL,
+      new_status TEXT NOT NULL,
+      changed_by INTEGER NOT NULL,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id) ON DELETE CASCADE,
+      FOREIGN KEY (changed_by) REFERENCES users(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS whatsapp_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      repair_job_id TEXT NOT NULL,
+      customer_id INTEGER NOT NULL,
+      phone TEXT NOT NULL,
+      message_type TEXT NOT NULL CHECK(message_type IN ('JOB_CREATED', 'STATUS_IN_PROGRESS', 'JOB_DONE', 'PAYMENT_RECEIVED')),
+      status TEXT NOT NULL CHECK(status IN ('PENDING', 'SENT', 'FAILED')),
+      sent_at DATETIME,
+      error_message TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id) ON DELETE CASCADE,
+      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT
+    );
+
+    CREATE TABLE IF NOT EXISTS settings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      shop_name TEXT NOT NULL DEFAULT 'Complete Mobile Care',
+      shop_address TEXT NOT NULL DEFAULT 'Shop No. 12, Main Market, Ratlam, MP',
+      shop_phone TEXT NOT NULL DEFAULT '+919876543210',
+      shop_email TEXT NOT NULL DEFAULT 'cmc.ratlam@gmail.com',
+      tax_percentage REAL NOT NULL DEFAULT 0.0,
+      upi_id TEXT DEFAULT 'cmc@upi',
+      upi_qr_url TEXT,
+      terms_and_conditions TEXT NOT NULL DEFAULT '1. No warranty on water damage\n2. Device must be collected within 30 days\n3. Advance is non-refundable',
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      action TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT,
+      details TEXT,
+      ip_address TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    // Bootstrap default admin if users table is empty
+    const userCount = (sqliteDb.prepare('SELECT COUNT(*) as count FROM users').get() as any).count;
+    if (userCount === 0) {
+      const defaultPasswordHash = bcrypt.hashSync('admin123', 10);
+      const empPasswordHash = bcrypt.hashSync('emp123', 10);
+      sqliteDb.prepare('INSERT INTO users (username, name, password_hash, role) VALUES (?, ?, ?, ?)').run('admin', 'Shop Administrator', defaultPasswordHash, 'ADMIN');
+      sqliteDb.prepare('INSERT INTO users (username, name, password_hash, role) VALUES (?, ?, ?, ?)').run('employee', 'Shop Employee', empPasswordHash, 'EMPLOYEE');
+    }
   `);
 
   // Ensure uploads directory exists

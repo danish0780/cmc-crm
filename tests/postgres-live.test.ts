@@ -3,7 +3,7 @@ import request from 'supertest';
 import app from '../server/index';
 import { queryOne, queryAll, execute, isPostgres } from '../server/db';
 
-describe('CMC Live Neon PostgreSQL Integration Tests', () => {
+describe.skipIf(!process.env.DATABASE_URL)('CMC Live Neon PostgreSQL Integration Tests', () => {
   let adminToken = '';
   let employeeToken = '';
   let testCustomerId = 0;
