@@ -430,13 +430,15 @@ export function initDb() {
   `);
 
   // Bootstrap default admin if users table is empty
-  const userCount = (sqliteDb.prepare('SELECT COUNT(*) as count FROM users').get() as any).count;
-  if (userCount === 0) {
-    const defaultPasswordHash = bcrypt.hashSync('admin123', 10);
-    const empPasswordHash = bcrypt.hashSync('emp123', 10);
-    sqliteDb.prepare('INSERT INTO users (username, name, password_hash, role) VALUES (?, ?, ?, ?)').run('admin', 'Shop Administrator', defaultPasswordHash, 'ADMIN');
-    sqliteDb.prepare('INSERT INTO users (username, name, password_hash, role) VALUES (?, ?, ?, ?)').run('employee', 'Shop Employee', empPasswordHash, 'EMPLOYEE');
-  }
+  try {
+    const userCount = (sqliteDb.prepare('SELECT COUNT(*) as count FROM users').get() as any)?.count || 0;
+    if (userCount === 0) {
+      const defaultPasswordHash = bcrypt.hashSync('admin123', 10);
+      const empPasswordHash = bcrypt.hashSync('emp123', 10);
+      sqliteDb.prepare('INSERT OR IGNORE INTO users (username, name, password_hash, role) VALUES (?, ?, ?, ?)').run('admin', 'Shop Administrator', defaultPasswordHash, 'ADMIN');
+      sqliteDb.prepare('INSERT OR IGNORE INTO users (username, name, password_hash, role) VALUES (?, ?, ?, ?)').run('employee', 'Shop Employee', empPasswordHash, 'EMPLOYEE');
+    }
+  } catch (e) {}
 
   // Ensure uploads directory exists
   const uploadsDir = path.join(process.cwd(), 'uploads');

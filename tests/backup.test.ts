@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
-import { queryAll } from '../server/db';
+import { queryAll, initDb } from '../server/db';
 
 describe('Backup and Restore End-to-End Verification', () => {
   it('Exports database JSON backup and restores it into a separate test database without corrupting data', async () => {
+    initDb();
     // 1. Export backup payload
     const backupData = {
       version: '1.0.0',
