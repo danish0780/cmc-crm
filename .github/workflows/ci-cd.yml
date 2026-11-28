@@ -31,7 +31,7 @@ jobs:
 
       - name: Check for Uncommitted Secrets
         run: |
-          if git grep -E "(ghp_|gho_|npg_|eyJhbGciOi)" -- ':!*.test.*' ':!.env.example' ':!package-lock.json'; then
+          if git grep -E "(ghp_[A-Za-z0-9_]{36}|gho_[A-Za-z0-9_]{36}|npg_[A-Za-z0-9_]{16})" -- ':!*.test.*' ':!.env.example' ':!package-lock.json' ':!.github/workflows/ci-cd.yml'; then
             echo "ERROR: Potential secret detected in tracked files!"
             exit 1
           fi

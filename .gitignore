@@ -13,6 +13,8 @@ out/
 # Database files & uploads
 *.sqlite
 *.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 uploads/
 backups/
 
