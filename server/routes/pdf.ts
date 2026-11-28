@@ -2,7 +2,7 @@ import { Router, Response } from 'express';
 import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
-import db from '../db';
+import { queryOne } from '../db';
 import { authenticateUser, requireEmployeeOrAdmin, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
@@ -13,19 +13,19 @@ if (!fs.existsSync(pdfDir)) {
 }
 
 // Helper to generate A4 Job Card PDF using PDFKit
-export function generateJobCardPdf(jobId: string): Promise<string> {
+export async function generateJobCardPdf(jobId: string): Promise<string> {
+  const job = await queryOne<any>(`
+    SELECT r.*, c.name as customer_name, c.phone as customer_phone, c.address as customer_address, c.email as customer_email
+    FROM repair_jobs r
+    JOIN customers c ON r.customer_id = c.id
+    WHERE r.id = ?
+  `, [jobId]);
+
+  if (!job) {
+    throw new Error(`Repair job ${jobId} not found`);
+  }
+
   return new Promise((resolve, reject) => {
-    const job = db.prepare(`
-      SELECT r.*, c.name as customer_name, c.phone as customer_phone, c.address as customer_address, c.email as customer_email
-      FROM repair_jobs r
-      JOIN customers c ON r.customer_id = c.id
-      WHERE r.id = ?
-    `).get(jobId) as any;
-
-    if (!job) {
-      return reject(new Error(`Repair job ${jobId} not found`));
-    }
-
     const filename = `JobCard_${jobId.replace(/[^a-zA-Z0-9-]/g, '_')}.pdf`;
     const filePath = path.join(pdfDir, filename);
 
@@ -78,24 +78,26 @@ export function generateJobCardPdf(jobId: string): Promise<string> {
     
     // Left Box: Customer Info
     doc.rect(35, 115, 255, 110).strokeColor('#DDDDDD').lineWidth(1).stroke();
-    doc.rect(35, 115, 255, 24).fill(charcoalColor);
-    doc.fillColor('#FFFFFF').fontSize(10).font('Helvetica-Bold').text('CUSTOMER INFORMATION', 45, 122);
-    
-    doc.fillColor(textColor).fontSize(10).font('Helvetica-Bold').text(`Name: `, 45, 148);
-    doc.font('Helvetica').text(job.customer_name, 90, 148);
+    doc.rect(35, 115, 255, 22).fill(charcoalColor);
+    doc.fillColor('#FFFFFF').fontSize(10).font('Helvetica-Bold').text('CUSTOMER DETAILS', 45, 122);
+
+    doc.fillColor(textColor).fontSize(9.5).font('Helvetica-Bold');
+    doc.text(`Name: `, 45, 148);
+    doc.font('Helvetica').text(job.customer_name, 100, 148);
 
     doc.font('Helvetica-Bold').text(`Phone: `, 45, 166);
-    doc.font('Helvetica').text(job.customer_phone, 90, 166);
+    doc.font('Helvetica').text(job.customer_phone, 100, 166);
 
     doc.font('Helvetica-Bold').text(`Address: `, 45, 184);
-    doc.font('Helvetica').text(job.customer_address || 'N/A', 95, 184, { width: 185 });
+    doc.font('Helvetica').text(job.customer_address || 'Not Provided', 100, 184, { width: 180 });
 
-    // Right Box: Device Info
+    // Right Box: Device Info (NO IMEI!)
     doc.rect(305, 115, 255, 110).strokeColor('#DDDDDD').lineWidth(1).stroke();
-    doc.rect(305, 115, 255, 24).fill(charcoalColor);
+    doc.rect(305, 115, 255, 22).fill(charcoalColor);
     doc.fillColor('#FFFFFF').fontSize(10).font('Helvetica-Bold').text('DEVICE DETAILS', 315, 122);
 
-    doc.fillColor(textColor).fontSize(10).font('Helvetica-Bold').text(`Brand & Model: `, 315, 148);
+    doc.fillColor(textColor).fontSize(9.5).font('Helvetica-Bold');
+    doc.text(`Model: `, 315, 148);
     doc.font('Helvetica').text(`${job.brand} ${job.model} ${job.color ? `(${job.color})` : ''}`, 400, 148);
 
     doc.font('Helvetica-Bold').text(`Condition: `, 315, 166);

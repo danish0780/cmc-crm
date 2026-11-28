@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyToken, TokenPayload } from '../utils/jwt';
-import db from '../db';
+import { queryOne, execute } from '../db';
 
 export interface AuthenticatedRequest extends Request {
   user?: TokenPayload;
 }
 
-export function authenticateUser(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export async function authenticateUser(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Authentication required. No token provided.' });
@@ -19,33 +19,38 @@ export function authenticateUser(req: AuthenticatedRequest, res: Response, next:
     return res.status(401).json({ error: 'Invalid or expired session token.' });
   }
 
-  // Check if session is active in database and not expired
-  const session = db.prepare(`
-    SELECT * FROM sessions WHERE id = ? AND expires_at > DATETIME('now')
-  `).get(payload.sessionId);
+  try {
+    // Check if session is active in database and not expired
+    const session = await queryOne(`
+      SELECT * FROM sessions WHERE id = ? AND expires_at > DATETIME('now')
+    `, [payload.sessionId]);
 
-  if (!session) {
-    return res.status(401).json({ error: 'Session has expired or been revoked.' });
+    if (!session) {
+      return res.status(401).json({ error: 'Session has expired or been revoked.' });
+    }
+
+    // Verify user exists and is active
+    const user = await queryOne<any>(`
+      SELECT id, username, name, role, is_active FROM users WHERE id = ?
+    `, [payload.userId]);
+
+    if (!user || !user.is_active) {
+      return res.status(403).json({ error: 'User account is inactive or disabled.' });
+    }
+
+    req.user = {
+      userId: user.id,
+      username: user.username,
+      name: user.name,
+      role: user.role,
+      sessionId: payload.sessionId,
+    };
+
+    next();
+  } catch (err: any) {
+    console.error('Authentication check failed:', err);
+    return res.status(500).json({ error: 'Authentication verification error.' });
   }
-
-  // Verify user exists and is active
-  const user = db.prepare(`
-    SELECT id, username, name, role, is_active FROM users WHERE id = ?
-  `).get(payload.userId) as any;
-
-  if (!user || !user.is_active) {
-    return res.status(403).json({ error: 'User account is inactive or disabled.' });
-  }
-
-  req.user = {
-    userId: user.id,
-    username: user.username,
-    name: user.name,
-    role: user.role,
-    sessionId: payload.sessionId,
-  };
-
-  next();
 }
 
 export function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -72,17 +77,17 @@ export function requireEmployeeOrAdmin(req: AuthenticatedRequest, res: Response,
   next();
 }
 
-export function logAudit(req: AuthenticatedRequest, action: string, entityType: string, entityId?: string, details?: string) {
+export async function logAudit(req: AuthenticatedRequest, action: string, entityType: string, entityId?: string, details?: string) {
   try {
     const userId = req.user?.userId || null;
     const userName = req.user?.name || 'System';
     const userRole = req.user?.role || 'SYSTEM';
-    const ipAddress = (req.headers && req.headers['x-forwarded-for'] as string) || req.socket?.remoteAddress || '127.0.0.1';
+    const ipAddress = (req.headers && (req.headers['x-forwarded-for'] as string)) || req.socket?.remoteAddress || '127.0.0.1';
 
-    db.prepare(`
+    await execute(`
       INSERT INTO audit_logs (user_id, user_name, user_role, action, entity_type, entity_id, details, ip_address)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(userId, userName, userRole, action, entityType, entityId || null, details || null, ipAddress);
+    `, [userId, userName, userRole, action, entityType, entityId || null, details || null, ipAddress]);
   } catch (err) {
     console.error('Failed to record audit log:', err);
   }

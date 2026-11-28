@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
 import axios from 'axios';
-import db from '../db';
+import { queryOne, queryAll, execute } from '../db';
 import { formatForWhatsApp } from '../utils/phone';
 import { authenticateUser, requireEmployeeOrAdmin, requireAdmin, AuthenticatedRequest } from '../middleware/auth';
 
@@ -8,22 +8,22 @@ const router = Router();
 
 // Helper to queue and send WhatsApp message
 export async function queueWhatsAppNotification(repairJobId: string, eventType: 'NEW_JOB' | 'REPAIR_DONE', pdfPath?: string): Promise<number> {
-  const job = db.prepare(`
+  const job = await queryOne<any>(`
     SELECT r.*, c.name as customer_name, c.phone as customer_phone
     FROM repair_jobs r
     JOIN customers c ON r.customer_id = c.id
     WHERE r.id = ?
-  `).get(repairJobId) as any;
+  `, [repairJobId]);
 
   if (!job) {
     throw new Error(`Repair job ${repairJobId} not found for WhatsApp notification`);
   }
 
   // Idempotency check: prevent duplicate notifications within 5 minutes for same job & event
-  const existingNotif = db.prepare(`
+  const existingNotif = await queryOne<any>(`
     SELECT id FROM whatsapp_notifications
     WHERE repair_job_id = ? AND event_type = ? AND created_at >= DATETIME('now', '-5 minutes')
-  `).get(repairJobId, eventType) as any;
+  `, [repairJobId, eventType]);
 
   if (existingNotif) {
     console.log(`WhatsApp notification for ${repairJobId} (${eventType}) already queued recently. Skipping duplicate.`);
@@ -64,11 +64,11 @@ CMC Complete Mobile Care में आपका स्वागत है।
   }
 
   // Insert into notification outbox
-  const result = db.prepare(`
+  const result = await execute(`
     INSERT INTO whatsapp_notifications (
       repair_job_id, customer_id, event_type, phone_number, message_text, pdf_path, status
     ) VALUES (?, ?, ?, ?, ?, ?, 'PENDING')
-  `).run(repairJobId, job.customer_id, eventType, formattedPhone, messageText, pdfPath || null);
+  `, [repairJobId, job.customer_id, eventType, formattedPhone, messageText, pdfPath || null]);
 
   const notificationId = Number(result.lastInsertRowid);
 
@@ -78,7 +78,7 @@ CMC Complete Mobile Care में आपका स्वागत है।
 
   if (cloudApiToken && phoneNumberId) {
     try {
-      db.prepare(`UPDATE whatsapp_notifications SET status = 'SENDING' WHERE id = ?`).run(notificationId);
+      await execute(`UPDATE whatsapp_notifications SET status = 'SENDING' WHERE id = ?`, [notificationId]);
 
       // Meta Cloud API Payload: send text message with bilingual body & PDF link
       const payload: any = {
@@ -101,74 +101,83 @@ CMC Complete Mobile Care में आपका स्वागत है।
         }
       );
 
-      db.prepare(`
+      await execute(`
         UPDATE whatsapp_notifications 
         SET status = 'SENT', provider_response = ?, updated_at = DATETIME('now')
         WHERE id = ?
-      `).run(JSON.stringify(response.data), notificationId);
+      `, [JSON.stringify(response.data), notificationId]);
 
     } catch (err: any) {
       const errorMsg = err.response?.data ? JSON.stringify(err.response.data) : err.message;
-      db.prepare(`
+      await execute(`
         UPDATE whatsapp_notifications 
         SET status = 'FAILED', error_message = ?, retry_count = retry_count + 1, updated_at = DATETIME('now')
         WHERE id = ?
-      `).run(errorMsg, notificationId);
+      `, [errorMsg, notificationId]);
     }
   } else {
     // Free Fallback: Mark as MANUAL_REQUIRED with prefilled click-to-chat URL available
-    db.prepare(`
+    await execute(`
       UPDATE whatsapp_notifications 
       SET status = 'MANUAL_REQUIRED', provider_response = 'Meta Cloud API token not configured. Free WhatsApp Click-to-Chat fallback enabled.', updated_at = DATETIME('now')
       WHERE id = ?
-    `).run(notificationId);
+    `, [notificationId]);
   }
 
   return notificationId;
 }
 
 // GET /api/whatsapp/logs (Admin only) - View delivery history & retry states
-router.get('/logs', authenticateUser, requireAdmin, (req: AuthenticatedRequest, res: Response) => {
-  const logs = db.prepare(`
-    SELECT w.*, c.name as customer_name, r.brand, r.model
-    FROM whatsapp_notifications w
-    JOIN customers c ON w.customer_id = c.id
-    JOIN repair_jobs r ON w.repair_job_id = r.id
-    ORDER BY w.created_at DESC LIMIT 100
-  `).all();
+router.get('/logs', authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const logs = await queryAll(`
+      SELECT w.*, c.name as customer_name, r.brand, r.model
+      FROM whatsapp_notifications w
+      JOIN customers c ON w.customer_id = c.id
+      JOIN repair_jobs r ON w.repair_job_id = r.id
+      ORDER BY w.created_at DESC LIMIT 100
+    `);
 
-  return res.json(logs);
+    return res.json(logs);
+  } catch (err: any) {
+    console.error('Failed to get whatsapp logs:', err);
+    return res.status(500).json({ error: 'Failed to retrieve notification logs.' });
+  }
 });
 
 // GET /api/whatsapp/click-to-chat/:notificationId - Get Click-to-Chat deep link
-router.get('/click-to-chat/:notificationId', authenticateUser, requireEmployeeOrAdmin, (req: AuthenticatedRequest, res: Response) => {
+router.get('/click-to-chat/:notificationId', authenticateUser, requireEmployeeOrAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const { notificationId } = req.params;
 
-  const notif = db.prepare(`SELECT * FROM whatsapp_notifications WHERE id = ?`).get(notificationId) as any;
-  if (!notif) {
-    return res.status(404).json({ error: 'Notification record not found.' });
+  try {
+    const notif = await queryOne<any>(`SELECT * FROM whatsapp_notifications WHERE id = ?`, [notificationId]);
+    if (!notif) {
+      return res.status(404).json({ error: 'Notification record not found.' });
+    }
+
+    const encodedText = encodeURIComponent(notif.message_text);
+    const waUrl = `https://wa.me/${notif.phone_number}?text=${encodedText}`;
+
+    return res.json({
+      phone: notif.phone_number,
+      messageText: notif.message_text,
+      waUrl,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to generate click-to-chat link.' });
   }
-
-  const encodedText = encodeURIComponent(notif.message_text);
-  const waUrl = `https://wa.me/${notif.phone_number}?text=${encodedText}`;
-
-  return res.json({
-    phone: notif.phone_number,
-    messageText: notif.message_text,
-    waUrl,
-  });
 });
 
 // POST /api/whatsapp/retry/:notificationId (Admin only)
 router.post('/retry/:notificationId', authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const { notificationId } = req.params;
 
-  const notif = db.prepare(`SELECT * FROM whatsapp_notifications WHERE id = ?`).get(notificationId) as any;
-  if (!notif) {
-    return res.status(404).json({ error: 'Notification record not found.' });
-  }
-
   try {
+    const notif = await queryOne<any>(`SELECT * FROM whatsapp_notifications WHERE id = ?`, [notificationId]);
+    if (!notif) {
+      return res.status(404).json({ error: 'Notification record not found.' });
+    }
+
     await queueWhatsAppNotification(notif.repair_job_id, notif.event_type, notif.pdf_path);
     return res.json({ message: 'WhatsApp retry queued successfully.' });
   } catch (err: any) {

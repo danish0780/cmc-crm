@@ -2,7 +2,7 @@ import { Router, Response } from 'express';
 import multer from 'multer';
 import * as xlsx from 'xlsx';
 import { parse as csvParse } from 'csv-parse/sync';
-import db from '../db';
+import { queryOne, execute, withTransaction } from '../db';
 import { normalizePhoneNumber } from '../utils/phone';
 import { authenticateUser, requireEmployeeOrAdmin, AuthenticatedRequest, logAudit } from '../middleware/auth';
 
@@ -18,7 +18,7 @@ router.get('/template', (_req, res) => {
 });
 
 // POST /api/contacts/import-file - Upload CSV/XLSX for preview & column parsing
-router.post('/import-file', authenticateUser, requireEmployeeOrAdmin, upload.single('file'), (req: AuthenticatedRequest, res: Response) => {
+router.post('/import-file', authenticateUser, requireEmployeeOrAdmin, upload.single('file'), async (req: AuthenticatedRequest, res: Response) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded.' });
   }
@@ -81,7 +81,7 @@ router.post('/import-file', authenticateUser, requireEmployeeOrAdmin, upload.sin
       errorMessage = 'Invalid Indian phone number';
     } else {
       // Check existing in DB
-      const existing = db.prepare(`SELECT id, name FROM customers WHERE phone = ?`).get(normalized);
+      const existing = await queryOne(`SELECT id, name FROM customers WHERE phone = ?`, [normalized]);
       if (existing) {
         status = 'DUPLICATE';
         duplicateCount++;
@@ -112,12 +112,12 @@ router.post('/import-file', authenticateUser, requireEmployeeOrAdmin, upload.sin
     duplicateCount,
     invalidCount: rawRows.length - validCount - duplicateCount,
     preview: parsedPreview,
-    rawRows, // Return for client batch confirmation
+    rawRows,
   });
 });
 
 // POST /api/contacts/confirm-import - Batch save validated contacts
-router.post('/confirm-import', authenticateUser, requireEmployeeOrAdmin, (req: AuthenticatedRequest, res: Response) => {
+router.post('/confirm-import', authenticateUser, requireEmployeeOrAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const { contacts, duplicateAction = 'SKIP' } = req.body; // 'SKIP' or 'UPDATE'
 
   if (!Array.isArray(contacts) || contacts.length === 0) {
@@ -129,64 +129,65 @@ router.post('/confirm-import', authenticateUser, requireEmployeeOrAdmin, (req: A
   let skippedCount = 0;
   const failedRows: any[] = [];
 
-  const insertStmt = db.prepare(`
-    INSERT INTO customers (name, phone, alt_phone, address, email, notes)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
+  try {
+    await withTransaction(async (tx) => {
+      for (const c of contacts) {
+        const name = c.name?.trim();
+        const rawPhone = c.phone?.trim();
+        const normalizedPhone = normalizePhoneNumber(rawPhone || '');
 
-  const updateStmt = db.prepare(`
-    UPDATE customers 
-    SET name = ?, alt_phone = COALESCE(?, alt_phone), address = COALESCE(?, address), updated_at = DATETIME('now')
-    WHERE id = ?
-  `);
-
-  db.transaction(() => {
-    for (const c of contacts) {
-      const name = c.name?.trim();
-      const rawPhone = c.phone?.trim();
-      const normalizedPhone = normalizePhoneNumber(rawPhone || '');
-
-      if (!name || !normalizedPhone) {
-        failedRows.push({ ...c, reason: 'Invalid name or phone number' });
-        continue;
-      }
-
-      const existing = db.prepare(`SELECT id FROM customers WHERE phone = ?`).get(normalizedPhone) as any;
-
-      if (existing) {
-        if (duplicateAction === 'UPDATE') {
-          updateStmt.run(name, c.altPhone || null, c.address || null, existing.id);
-          updatedCount++;
-        } else {
-          skippedCount++;
+        if (!name || !normalizedPhone) {
+          failedRows.push({ ...c, reason: 'Invalid name or phone number' });
+          continue;
         }
-      } else {
-        insertStmt.run(
-          name,
-          normalizedPhone,
-          c.altPhone ? normalizePhoneNumber(c.altPhone) : null,
-          c.address || null,
-          c.email || null,
-          c.notes || 'Imported via contact centre'
-        );
-        importedCount++;
+
+        const existing = await tx.queryOne<any>(`SELECT id FROM customers WHERE phone = ?`, [normalizedPhone]);
+
+        if (existing) {
+          if (duplicateAction === 'UPDATE') {
+            await tx.execute(`
+              UPDATE customers 
+              SET name = ?, alt_phone = COALESCE(?, alt_phone), address = COALESCE(?, address), updated_at = DATETIME('now')
+              WHERE id = ?
+            `, [name, c.altPhone || null, c.address || null, existing.id]);
+            updatedCount++;
+          } else {
+            skippedCount++;
+          }
+        } else {
+          await tx.execute(`
+            INSERT INTO customers (name, phone, alt_phone, address, email, notes)
+            VALUES (?, ?, ?, ?, ?, ?)
+          `, [
+            name,
+            normalizedPhone,
+            c.altPhone ? normalizePhoneNumber(c.altPhone) : null,
+            c.address || null,
+            c.email || null,
+            c.notes || 'Imported via contact centre'
+          ]);
+          importedCount++;
+        }
       }
-    }
-  })();
+    });
 
-  logAudit(req, 'IMPORT_CONTACTS', 'CUSTOMER', undefined, `Imported ${importedCount}, updated ${updatedCount}, skipped ${skippedCount}`);
+    await logAudit(req, 'IMPORT_CONTACTS', 'CUSTOMER', undefined, `Imported ${importedCount}, updated ${updatedCount}, skipped ${skippedCount}`);
 
-  return res.json({
-    importedCount,
-    updatedCount,
-    skippedCount,
-    failedCount: failedRows.length,
-    failedRows,
-  });
+    return res.json({
+      importedCount,
+      updatedCount,
+      skippedCount,
+      failedCount: failedRows.length,
+      failedRows,
+    });
+  } catch (err: any) {
+    console.error('Confirm import error:', err);
+    return res.status(500).json({ error: 'Failed to complete contact import.' });
+  }
 });
 
 // POST /api/contacts/sync-native - Endpoint for Android native contact import
-router.post('/sync-native', authenticateUser, requireEmployeeOrAdmin, (req: AuthenticatedRequest, res: Response) => {
+router.post('/sync-native', authenticateUser, requireEmployeeOrAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const { nativeContacts } = req.body;
 
   if (!Array.isArray(nativeContacts)) {
@@ -196,34 +197,37 @@ router.post('/sync-native', authenticateUser, requireEmployeeOrAdmin, (req: Auth
   let imported = 0;
   let skipped = 0;
 
-  const insertStmt = db.prepare(`
-    INSERT INTO customers (name, phone, alt_phone, notes)
-    VALUES (?, ?, ?, 'Synced from Android device')
-  `);
+  try {
+    await withTransaction(async (tx) => {
+      for (const contact of nativeContacts) {
+        const name = contact.displayName || contact.name;
+        const phone = contact.phoneNumber || contact.phone;
 
-  db.transaction(() => {
-    for (const contact of nativeContacts) {
-      const name = contact.displayName || contact.name;
-      const phone = contact.phoneNumber || contact.phone;
+        if (!name || !phone) continue;
 
-      if (!name || !phone) continue;
+        const normalized = normalizePhoneNumber(phone);
+        if (!normalized || normalized.length < 10) continue;
 
-      const normalized = normalizePhoneNumber(phone);
-      if (!normalized || normalized.length < 10) continue;
-
-      const existing = db.prepare(`SELECT id FROM customers WHERE phone = ?`).get(normalized);
-      if (!existing) {
-        insertStmt.run(name, normalized, null);
-        imported++;
-      } else {
-        skipped++;
+        const existing = await tx.queryOne(`SELECT id FROM customers WHERE phone = ?`, [normalized]);
+        if (!existing) {
+          await tx.execute(`
+            INSERT INTO customers (name, phone, alt_phone, notes)
+            VALUES (?, ?, ?, 'Synced from Android device')
+          `, [name, normalized, null]);
+          imported++;
+        } else {
+          skipped++;
+        }
       }
-    }
-  })();
+    });
 
-  logAudit(req, 'ANDROID_NATIVE_CONTACT_SYNC', 'CUSTOMER', undefined, `Synced ${imported} new contacts from Android device`);
+    await logAudit(req, 'ANDROID_NATIVE_CONTACT_SYNC', 'CUSTOMER', undefined, `Synced ${imported} new contacts from Android device`);
 
-  return res.json({ imported, skipped, total: nativeContacts.length });
+    return res.json({ imported, skipped, total: nativeContacts.length });
+  } catch (err: any) {
+    console.error('Sync native contacts error:', err);
+    return res.status(500).json({ error: 'Failed to sync native contacts.' });
+  }
 });
 
 export default router;
