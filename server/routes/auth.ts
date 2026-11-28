@@ -7,12 +7,55 @@ import { authenticateUser, requireAdmin, AuthenticatedRequest, logAudit } from '
 
 const router = Router();
 
+// GET /api/auth/setup-status - Check if initial admin setup is required
+router.get('/setup-status', (_req, res) => {
+  const userCount = (db.prepare(`SELECT COUNT(*) as count FROM users`).get() as any).count;
+  return res.json({ needsSetup: userCount === 0 });
+});
+
+// POST /api/auth/setup-admin - First-time secure administrator setup (Only when 0 users exist)
+router.post('/setup-admin', (req, res) => {
+  const userCount = (db.prepare(`SELECT COUNT(*) as count FROM users`).get() as any).count;
+  if (userCount > 0) {
+    return res.status(400).json({ error: 'Initial administrator account is already configured.' });
+  }
+
+  const { username, name, password } = req.body;
+  if (!username || !name || !password || password.length < 8) {
+    return res.status(400).json({ error: 'Username, full name, and strong password (minimum 8 characters) are required.' });
+  }
+
+  // Prevent default insecure passwords in production
+  if (password === 'admin123' || password === 'emp123' || password === 'password') {
+    return res.status(400).json({ error: 'Default or easily guessable passwords (e.g. admin123, emp123) are not permitted in production.' });
+  }
+
+  const passwordHash = bcrypt.hashSync(password, 10);
+  const result = db.prepare(`
+    INSERT INTO users (username, name, password_hash, role, is_active)
+    VALUES (?, ?, ?, 'ADMIN', 1)
+  `).run(username.trim(), name.trim(), passwordHash);
+
+  return res.status(201).json({
+    message: 'Primary Administrator account created successfully. You can now login.',
+    userId: result.lastInsertRowid,
+  });
+});
+
 // POST /api/auth/login
 router.post('/login', (req, res) => {
   const { username, password } = req.body;
 
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password are required.' });
+  }
+
+  // Forbid default credentials in production
+  if (process.env.NODE_ENV === 'production') {
+    if ((username === 'admin' && password === 'admin123') ||
+        (username === 'employee' && password === 'emp123')) {
+      return res.status(403).json({ error: 'Default credentials cannot be used for production operation. Please use your configured administrator account.' });
+    }
   }
 
   const user = db.prepare(`SELECT * FROM users WHERE username = ?`).get(username.trim()) as any;

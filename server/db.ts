@@ -293,23 +293,37 @@ export function initDb() {
     insertSetting.run(key, val);
   }
 
-  // Seed default Admin user if none exists
+  // Seed initial Admin user safely (Strictly NO default credentials in production!)
   const userCount = (db.prepare(`SELECT COUNT(*) as count FROM users`).get() as any).count;
   if (userCount === 0) {
-    const defaultPasswordHash = bcrypt.hashSync('admin123', 10);
-    db.prepare(`
-      INSERT INTO users (username, name, password_hash, role, is_active)
-      VALUES (?, ?, ?, ?, 1)
-    `).run('admin', 'CMC Admin', defaultPasswordHash, 'ADMIN');
+    if (process.env.NODE_ENV === 'production') {
+      const initialUser = process.env.INITIAL_ADMIN_USERNAME;
+      const initialPass = process.env.INITIAL_ADMIN_PASSWORD;
+      if (initialUser && initialPass && initialPass.length >= 8 && initialPass !== 'admin123' && initialPass !== 'emp123') {
+        const passwordHash = bcrypt.hashSync(initialPass, 10);
+        db.prepare(`
+          INSERT INTO users (username, name, password_hash, role, is_active)
+          VALUES (?, ?, ?, 'ADMIN', 1)
+        `).run(initialUser.trim(), 'CMC Administrator', passwordHash);
+        console.log(`[BOOTSTRAP] Secure initial Admin account initialized for username: ${initialUser}`);
+      } else {
+        console.log('[BOOTSTRAP] Production database starts with 0 users. Complete secure admin setup via /api/auth/setup-admin.');
+      }
+    } else {
+      const defaultPasswordHash = bcrypt.hashSync('admin123', 10);
+      db.prepare(`
+        INSERT INTO users (username, name, password_hash, role, is_active)
+        VALUES (?, ?, ?, 'ADMIN', 1)
+      `).run('admin', 'CMC Admin', defaultPasswordHash);
 
-    // Also seed a default employee account for instant testing
-    const empPasswordHash = bcrypt.hashSync('emp123', 10);
-    db.prepare(`
-      INSERT INTO users (username, name, password_hash, role, is_active)
-      VALUES (?, ?, ?, ?, 1)
-    `).run('employee', 'Shop Front Staff', empPasswordHash, 'EMPLOYEE');
+      const empPasswordHash = bcrypt.hashSync('emp123', 10);
+      db.prepare(`
+        INSERT INTO users (username, name, password_hash, role, is_active)
+        VALUES (?, ?, ?, 'EMPLOYEE', 1)
+      `).run('employee', 'Shop Front Staff', empPasswordHash);
 
-    console.log('Database seeded with default Admin (admin/admin123) and Employee (employee/emp123) accounts.');
+      console.log('Database initialized with default development accounts.');
+    }
   }
 
   // Ensure uploads directory exists
