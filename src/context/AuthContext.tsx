@@ -19,8 +19,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    // If VITE_API_URL is configured, use it. Otherwise, on mobile devices (Capacitor https://localhost scheme),
+    // default to the live Render backend URL. On web browsers, relative paths are preserved.
     if (import.meta.env.VITE_API_URL) {
       axios.defaults.baseURL = import.meta.env.VITE_API_URL;
+    } else if (typeof window !== 'undefined' && (window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+      // For mobile app webviews running under localhost/capacitor scheme
+      axios.defaults.baseURL = 'https://cmc-backend-qwjf.onrender.com';
     }
 
     if (token) {
