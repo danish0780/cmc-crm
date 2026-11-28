@@ -4,7 +4,7 @@ dotenv.config();
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
-import { initDb } from './db';
+import { initDb, isPostgres, queryOne } from './db';
 
 import authRoutes from './routes/auth';
 import customerRoutes from './routes/customers';
@@ -64,11 +64,35 @@ app.use('/api/backups', backupRoutes);
 app.use('/api/audit-logs', auditRoutes);
 
 // Health check endpoint
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  let dbInfo: any = { driver: isPostgres ? 'postgresql' : 'sqlite' };
+  try {
+    if (isPostgres) {
+      const dbRes = await queryOne(`SELECT current_database(), current_user, version()`);
+      const hostRes = await queryOne(`SELECT inet_server_addr(), inet_server_port()`);
+      dbInfo = {
+        ...dbInfo,
+        database: dbRes?.current_database,
+        user: dbRes?.current_user,
+        engine: dbRes?.version?.split(' ')[0],
+        serverIp: hostRes?.inet_server_addr
+      };
+    } else {
+      const countRes = await queryOne(`SELECT count(*) as count FROM users`);
+      dbInfo = {
+        ...dbInfo,
+        userCount: countRes?.count
+      };
+    }
+  } catch (err: any) {
+    dbInfo.error = err.message;
+  }
+
   res.json({
     status: 'OK',
     brand: 'CMC Complete Mobile Care',
     time: new Date().toISOString(),
+    database: dbInfo
   });
 });
 
