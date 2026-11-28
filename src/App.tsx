@@ -24,7 +24,7 @@ const ProtectedLayout: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-cmc-dark flex items-center justify-center text-cmc-muted text-sm">
+      <div className="h-screen w-screen bg-cmc-dark flex items-center justify-center text-cmc-muted text-sm">
         Loading CMC Repair CRM...
       </div>
     );
@@ -35,26 +35,28 @@ const ProtectedLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-cmc-dark flex flex-col">
+    <div className="h-screen w-screen bg-cmc-dark flex flex-col overflow-hidden">
       <NetworkStatusBanner />
       <ForcePasswordChangeModal />
       <Header />
-      <div className="flex flex-1">
+      <div className="flex flex-1 min-h-0 relative overflow-hidden">
         <Sidebar />
-        <main className="flex-1 p-4 md:p-6 pb-20 md:pb-6 overflow-y-auto max-w-7xl mx-auto w-full">
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/customers" element={<Customers />} />
-            <Route path="/repairs" element={<Repairs />} />
-            <Route path="/inventory" element={<Inventory />} />
-            <Route path="/billing" element={<Billing />} />
-            <Route path="/expenses" element={<Expenses />} />
-            <Route path="/whatsapp-logs" element={<WhatsAppLogs />} />
-            <Route path="/contacts-import" element={<ContactImport />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-20 md:pb-6">
+          <div className="max-w-7xl mx-auto w-full">
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/customers" element={<Customers />} />
+              <Route path="/repairs" element={<Repairs />} />
+              <Route path="/inventory" element={<Inventory />} />
+              <Route path="/billing" element={<Billing />} />
+              <Route path="/expenses" element={<Expenses />} />
+              <Route path="/whatsapp-logs" element={<WhatsAppLogs />} />
+              <Route path="/contacts-import" element={<ContactImport />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
         </main>
       </div>
       <MobileNav />
