@@ -269,14 +269,14 @@ export function initDb() {
     CREATE INDEX IF NOT EXISTS idx_repairs_received ON repair_jobs(received_at);
     CREATE TABLE IF NOT EXISTS parts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      sku TEXT UNIQUE NOT NULL,
+      sku TEXT UNIQUE,
       name TEXT NOT NULL,
-      category TEXT NOT NULL CHECK(category IN ('SCREEN', 'BATTERY', 'CHARGING_PORT', 'CAMERA', 'SPEAKER', 'BACK_GLASS', 'OTHER')),
+      category TEXT NOT NULL,
       compatible_models TEXT,
       quantity INTEGER NOT NULL DEFAULT 0,
-      min_threshold INTEGER NOT NULL DEFAULT 5,
-      purchase_price REAL NOT NULL,
-      selling_price REAL NOT NULL,
+      min_threshold INTEGER NOT NULL DEFAULT 2,
+      purchase_price REAL NOT NULL DEFAULT 0.0,
+      selling_price REAL NOT NULL DEFAULT 0.0,
       supplier_name TEXT,
       supplier_phone TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -288,32 +288,34 @@ export function initDb() {
     CREATE TABLE IF NOT EXISTS stock_movements (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       part_id INTEGER NOT NULL,
-      movement_type TEXT NOT NULL CHECK(movement_type IN ('PURCHASE', 'USAGE', 'ADJUSTMENT', 'RETURN')),
+      repair_job_id TEXT,
+      movement_type TEXT NOT NULL,
       quantity INTEGER NOT NULL,
-      reference_type TEXT CHECK(reference_type IN ('REPAIR_JOB', 'MANUAL_ADJUSTMENT', 'SUPPLIER_INVOICE')),
-      reference_id TEXT,
-      notes TEXT,
+      reason TEXT,
       created_by INTEGER NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE CASCADE,
+      FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE RESTRICT,
+      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id) ON DELETE SET NULL,
       FOREIGN KEY (created_by) REFERENCES users(id)
     );
 
     CREATE TABLE IF NOT EXISTS invoices (
       id TEXT PRIMARY KEY,
-      repair_job_id TEXT UNIQUE,
+      repair_job_id TEXT,
       customer_id INTEGER NOT NULL,
+      invoice_date DATETIME DEFAULT CURRENT_TIMESTAMP,
       labor_charges REAL NOT NULL DEFAULT 0.0,
       discount REAL NOT NULL DEFAULT 0.0,
       tax_amount REAL NOT NULL DEFAULT 0.0,
-      total_amount REAL NOT NULL,
+      total_amount REAL NOT NULL DEFAULT 0.0,
       advance_paid REAL NOT NULL DEFAULT 0.0,
-      balance_due REAL NOT NULL,
-      payment_status TEXT NOT NULL CHECK(payment_status IN ('PAID', 'PARTIAL', 'UNPAID')) DEFAULT 'UNPAID',
+      balance_due REAL NOT NULL DEFAULT 0.0,
+      payment_status TEXT NOT NULL DEFAULT 'UNPAID',
+      notes TEXT,
       created_by INTEGER NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id) ON DELETE SET NULL,
+      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id),
       FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT,
       FOREIGN KEY (created_by) REFERENCES users(id)
     );
@@ -321,14 +323,14 @@ export function initDb() {
     CREATE TABLE IF NOT EXISTS invoice_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       invoice_id TEXT NOT NULL,
-      item_type TEXT NOT NULL CHECK(item_type IN ('PART', 'LABOR')),
+      item_type TEXT NOT NULL,
       part_id INTEGER,
       description TEXT NOT NULL,
       quantity INTEGER NOT NULL DEFAULT 1,
-      unit_price REAL NOT NULL,
-      total_price REAL NOT NULL,
+      unit_price REAL NOT NULL DEFAULT 0.0,
+      total_price REAL NOT NULL DEFAULT 0.0,
       FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
-      FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE SET NULL
+      FOREIGN KEY (part_id) REFERENCES parts(id)
     );
 
     CREATE TABLE IF NOT EXISTS payments (
@@ -337,25 +339,26 @@ export function initDb() {
       customer_id INTEGER NOT NULL,
       repair_job_id TEXT,
       amount REAL NOT NULL,
-      payment_method TEXT NOT NULL CHECK(payment_method IN ('CASH', 'UPI')),
+      payment_method TEXT NOT NULL DEFAULT 'CASH',
       reference_no TEXT,
       payment_date DATETIME DEFAULT CURRENT_TIMESTAMP,
       notes TEXT,
       created_by INTEGER NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
-      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT,
-      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id) ON DELETE SET NULL,
+      FOREIGN KEY (invoice_id) REFERENCES invoices(id),
+      FOREIGN KEY (customer_id) REFERENCES customers(id),
+      FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id),
       FOREIGN KEY (created_by) REFERENCES users(id)
     );
 
     CREATE TABLE IF NOT EXISTS expenses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      category TEXT NOT NULL CHECK(category IN ('RENT', 'ELECTRICITY', 'TEA_SNACKS', 'TOOLS', 'SALARY', 'MISC')),
+      category TEXT NOT NULL,
       amount REAL NOT NULL,
-      description TEXT,
-      expense_date DATE NOT NULL,
-      payment_method TEXT NOT NULL CHECK(payment_method IN ('CASH', 'UPI')),
+      expense_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+      description TEXT NOT NULL,
+      supplier_reference TEXT,
+      receipt_file TEXT,
       created_by INTEGER NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (created_by) REFERENCES users(id)
@@ -364,7 +367,7 @@ export function initDb() {
     CREATE TABLE IF NOT EXISTS repair_status_history (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       repair_job_id TEXT NOT NULL,
-      old_status TEXT NOT NULL,
+      previous_status TEXT,
       new_status TEXT NOT NULL,
       changed_by INTEGER NOT NULL,
       notes TEXT,
@@ -377,32 +380,45 @@ export function initDb() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       repair_job_id TEXT NOT NULL,
       customer_id INTEGER NOT NULL,
-      phone TEXT NOT NULL,
-      message_type TEXT NOT NULL CHECK(message_type IN ('JOB_CREATED', 'STATUS_IN_PROGRESS', 'JOB_DONE', 'PAYMENT_RECEIVED')),
-      status TEXT NOT NULL CHECK(status IN ('PENDING', 'SENT', 'FAILED')),
-      sent_at DATETIME,
+      event_type TEXT NOT NULL DEFAULT 'NEW_JOB',
+      phone_number TEXT NOT NULL DEFAULT '',
+      message_text TEXT NOT NULL DEFAULT '',
+      pdf_path TEXT,
+      status TEXT NOT NULL DEFAULT 'PENDING',
+      provider_response TEXT,
       error_message TEXT,
+      retry_count INTEGER NOT NULL DEFAULT 0,
+      next_retry_at DATETIME,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (repair_job_id) REFERENCES repair_jobs(id) ON DELETE CASCADE,
-      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT
+      FOREIGN KEY (customer_id) REFERENCES customers(id)
     );
 
     CREATE TABLE IF NOT EXISTS settings (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      shop_name TEXT NOT NULL DEFAULT 'Complete Mobile Care',
-      shop_address TEXT NOT NULL DEFAULT 'Shop No. 12, Main Market, Ratlam, MP',
-      shop_phone TEXT NOT NULL DEFAULT '+919876543210',
-      shop_email TEXT NOT NULL DEFAULT 'cmc.ratlam@gmail.com',
-      tax_percentage REAL NOT NULL DEFAULT 0.0,
-      upi_id TEXT DEFAULT 'cmc@upi',
-      upi_qr_url TEXT,
-      terms_and_conditions TEXT NOT NULL DEFAULT '1. No warranty on water damage\n2. Device must be collected within 30 days\n3. Advance is non-refundable',
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    INSERT OR IGNORE INTO settings (key, value) VALUES
+      ('shop_name', 'CMC — Complete Mobile Care'),
+      ('shop_address', 'Wafi Plaza, Near Shaheed Chowk, Ratlam, Madhya Pradesh'),
+      ('shop_phone', '70004 17142'),
+      ('business_hours', '11:00 AM–9:00 PM'),
+      ('currency', 'INR'),
+      ('timezone', 'Asia/Kolkata'),
+      ('job_id_prefix', 'CMC-2026-'),
+      ('invoice_prefix', 'INV-2026-'),
+      ('gst_required', 'false'),
+      ('repair_terms', '1. Accessories left with device are acknowledged above.\n2. CMC is not responsible for data loss during repair. Backup data before handing over.\n3. Uncollected devices after 30 days may incur storage fees.\n4. No repair warranty provided.'),
+      ('max_concurrent_sessions', '3');
 
     CREATE TABLE IF NOT EXISTS audit_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER,
+      user_name TEXT,
+      user_role TEXT,
       action TEXT NOT NULL,
       entity_type TEXT NOT NULL,
       entity_id TEXT,
