@@ -109,12 +109,12 @@ The following production environment variables are configured and ready for the 
 NODE_ENV=production
 PORT=5000
 
-# High-entropy JWT Secret (Minimum 32 characters)
-JWT_SECRET=cmc_prod_secret_f839b207e997bc45c08362ea751d911b
+# High-entropy JWT Secret (Minimum 32 characters, set securely in Render Dashboard)
+JWT_SECRET=[SECURELY_CONFIGURED_IN_HOSTING_PROVIDER]
 
-# Managed Neon PostgreSQL Connection Strings
-DATABASE_URL=postgresql://neondb_owner:npg_bwA19Ngljpyr@ep-young-lab-be7uupra-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require
-DATABASE_URL_UNPOOLED=postgresql://neondb_owner:npg_bwA19Ngljpyr@ep-young-lab-be7uupra.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require
+# Managed Neon PostgreSQL Connection Strings (Configured securely in Render Dashboard)
+DATABASE_URL=postgresql://[NEON_USER]:[NEON_PASSWORD]@[NEON_HOST]-pooler.[REGION].aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_UNPOOLED=postgresql://[NEON_USER]:[NEON_PASSWORD]@[NEON_HOST].[REGION].aws.neon.tech/neondb?sslmode=require
 
 # CORS Policy (Allowing Cloudflare Pages production frontend)
 CORS_ORIGIN=*
@@ -142,9 +142,9 @@ Since cloud hosting accounts require individual user credentials (GitHub/Cloudfl
    - **Environment:** `Node`
    - **Build Command:** `npm install --legacy-peer-deps && npm run build`
    - **Start Command:** `npm start`
-5. In **Environment Variables**, paste:
-   - `DATABASE_URL`: `postgresql://neondb_owner:npg_bwA19Ngljpyr@ep-young-lab-be7uupra-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require`
-   - `JWT_SECRET`: `cmc_prod_secret_f839b207e997bc45c08362ea751d911b`
+5. In **Environment Variables**, configure:
+   - `DATABASE_URL`: `[YOUR_NEON_POOLED_CONNECTION_STRING]`
+   - `JWT_SECRET`: `[YOUR_CRYPTOGRAPHIC_JWT_SECRET]`
    - `NODE_ENV`: `production`
 6. Click **Deploy Web Service**. Your live backend will be accessible at:
    `https://cmc-backend-<hash>.onrender.com`
