@@ -20,12 +20,14 @@ import settingRoutes from './routes/settings';
 import backupRoutes from './routes/backups';
 import auditRoutes from './routes/audit';
 import releaseRoutes from './routes/releases';
+import deviceRoutes, { initCatalogueStorage } from './routes/devices';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Initialize Database
 initDb();
+initCatalogueStorage();
 
 // Middlewares
 const allowedOrigins = process.env.CORS_ORIGIN 
@@ -64,6 +66,7 @@ app.use('/api/settings', settingRoutes);
 app.use('/api/backups', backupRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/releases', releaseRoutes);
+app.use('/api/devices', deviceRoutes);
 
 // Health check endpoint
 app.get('/api/health', async (_req, res) => {

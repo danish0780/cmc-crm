@@ -60,31 +60,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onMobileCl
   ];
 
   const sidebarContent = (
-    <aside className="flex flex-col w-72 sm:w-80 bg-cmc-card border-r border-cmc-border h-full flex-shrink-0 select-none transition-colors duration-150 pt-safe pb-safe shadow-2xl md:shadow-none">
-      <div className="p-4 pb-3 flex items-center justify-between border-b border-cmc-border">
+    <aside className="flex flex-col w-64 bg-cmc-card border-r border-cmc-border h-full flex-shrink-0 select-none transition-colors duration-150 pt-safe pb-safe shadow-2xl md:shadow-none">
+      <div className="px-4 py-3 flex items-center justify-between border-b border-cmc-border">
         {mobileOpen ? (
           <>
             <Logo size="sm" showSubtext={false} />
             <button
               onClick={onMobileClose}
-              className="p-1.5 rounded-xl border border-cmc-border text-cmc-muted hover:text-cmc-text hover:bg-cmc-card-hover transition-colors"
+              className="p-1 rounded-lg border border-cmc-border text-cmc-muted hover:text-cmc-text hover:bg-cmc-card-hover transition-colors"
               aria-label="Close Navigation Drawer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </>
         ) : (
           <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-cmc-red" />
-            <span className="text-xs font-black uppercase tracking-wider text-cmc-text">
-              Navigation Menu
+            <div className="w-1.5 h-1.5 rounded-full bg-cmc-red" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-cmc-muted">
+              Navigation
             </span>
           </div>
         )}
       </div>
 
-      {/* Independently Scrollable Navigation Menu */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1.5 min-h-0">
+      {/* Independently Scrollable Navigation Menu with clean SaaS spacing */}
+      <nav className="flex-1 overflow-y-auto p-2.5 space-y-1 min-h-0">
         {navItems.map((item) => {
           if (item.adminOnly && !isAdmin) return null;
 
@@ -94,9 +94,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onMobileCl
               key={item.path}
               to={item.path}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all ${
+                `flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-xs sm:text-[13px] transition-all ${
                   isActive
-                    ? 'bg-cmc-red text-white shadow-md shadow-cmc-red/20 font-bold'
+                    ? 'bg-cmc-red text-white shadow-sm shadow-cmc-red/20 font-semibold'
                     : 'text-cmc-muted hover:bg-cmc-card-hover hover:text-cmc-text'
                 }`
               }
@@ -104,7 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onMobileCl
               <Icon className="w-4 h-4 flex-shrink-0" />
               <span>{item.label}</span>
               {item.adminOnly && (
-                <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/30 font-bold">
+                <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/30 font-semibold">
                   Admin
                 </span>
               )}
@@ -114,11 +114,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onMobileCl
       </nav>
 
       {/* Permanently Anchored Footer Info Box */}
-      <div className="p-4 pt-2 border-t border-cmc-border mt-auto flex-shrink-0">
-        <div className="p-3.5 rounded-xl bg-cmc-card-hover border border-cmc-border text-xs text-cmc-muted space-y-1">
-          <div className="font-bold text-cmc-text">CMC Mobile Care</div>
+      <div className="p-3 border-t border-cmc-border mt-auto flex-shrink-0">
+        <div className="p-2.5 rounded-lg bg-cmc-card-hover border border-cmc-border text-[11px] text-cmc-muted space-y-0.5">
+          <div className="font-semibold text-cmc-text">CMC Mobile Care</div>
           <div>Wafi Plaza, Ratlam</div>
-          <div className="text-cmc-red font-mono font-semibold">📞 70004 17142</div>
+          <div className="text-cmc-red font-mono font-medium">📞 70004 17142</div>
         </div>
       </div>
     </aside>

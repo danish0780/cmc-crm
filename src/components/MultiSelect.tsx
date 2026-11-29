@@ -47,21 +47,27 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
+        setHighlightedIndex(-1);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside, true);
+    return () => document.removeEventListener('mousedown', handleClickOutside, true);
   }, []);
 
-  const toggleOption = (opt: string) => {
+  const toggleOption = (opt: string, closeAfterSelect = false) => {
     if (values.includes(opt)) {
       onChange(values.filter(v => v !== opt));
     } else {
       onChange([...values, opt]);
     }
+    if (closeAfterSelect) {
+      setIsOpen(false);
+      setHighlightedIndex(-1);
+    }
   };
 
   const removeValue = (valToRemove: string, e: React.MouseEvent) => {
+    e.preventDefault();
     e.stopPropagation();
     onChange(values.filter(v => v !== valToRemove));
   };
@@ -91,8 +97,9 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
       }
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      e.stopPropagation();
       if (isOpen && highlightedIndex >= 0 && filteredOptions[highlightedIndex]) {
-        toggleOption(filteredOptions[highlightedIndex]);
+        toggleOption(filteredOptions[highlightedIndex], true);
         setQuery('');
       } else if (query.trim() && allowCustom) {
         const customVal = query.trim();
@@ -100,11 +107,15 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
           onChange([...values, customVal]);
         }
         setQuery('');
+        setIsOpen(false);
+        setHighlightedIndex(-1);
       }
     } else if (e.key === 'Backspace' && !query && values.length > 0) {
       // Remove last tag when query is empty
       onChange(values.slice(0, -1));
     } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
       setIsOpen(false);
       setHighlightedIndex(-1);
     }
@@ -169,7 +180,13 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
           className="flex-1 min-w-[120px] bg-transparent outline-none text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 px-2 py-1 text-sm"
         />
 
-        <div className="ml-auto pr-1">
+        <div 
+          className="ml-auto pr-1 cursor-pointer"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!disabled) setIsOpen(prev => !prev);
+          }}
+        >
           <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
         </div>
       </div>
@@ -208,9 +225,13 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                     role="option"
                     aria-selected={isSelected}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => {
-                      toggleOption(opt);
-                      inputRef.current?.focus();
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                    }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleOption(opt, true);
                     }}
                     className={`flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer text-sm transition-colors ${
                       isHighlighted

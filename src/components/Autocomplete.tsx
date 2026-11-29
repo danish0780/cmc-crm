@@ -77,6 +77,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
+        setHighlightedIndex(-1);
         // If not custom and query doesn't match an exact option, reset or keep value
         if (!allowCustom) {
           const match = normalizedOptions.find(o => o.label.toLowerCase() === (query || '').toLowerCase());
@@ -90,8 +91,8 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
         }
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside, true);
+    return () => document.removeEventListener('mousedown', handleClickOutside, true);
   }, [allowCustom, normalizedOptions, query, onChange]);
 
   // Scroll active option into view
@@ -104,21 +105,25 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
     }
   }, [highlightedIndex]);
 
-  const handleSelectOption = (opt: AutocompleteOption) => {
+  const handleSelectOption = (opt: AutocompleteOption, e?: React.SyntheticEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     onChange(opt.value);
     setQuery(opt.label);
     setIsOpen(false);
     setHighlightedIndex(-1);
-    inputRef.current?.focus();
+    // Don't steal focus aggressively if in mobile/touch, but keep input reference intact
   };
 
   const handleClear = (e: React.MouseEvent) => {
+    e.preventDefault();
     e.stopPropagation();
     onChange('');
     setQuery('');
     setHighlightedIndex(-1);
-    setIsOpen(true);
-    inputRef.current?.focus();
+    setIsOpen(false);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -157,12 +162,18 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
     } else if (e.key === 'Enter') {
       if (isOpen && highlightedIndex >= 0 && filteredOptions[highlightedIndex]) {
         e.preventDefault();
+        e.stopPropagation();
         handleSelectOption(filteredOptions[highlightedIndex]);
       } else if (isOpen && allowCustom && query.trim()) {
-        // Confirm custom value
+        e.preventDefault();
+        e.stopPropagation();
+        onChange(query.trim());
         setIsOpen(false);
+        setHighlightedIndex(-1);
       }
     } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
       setIsOpen(false);
       setHighlightedIndex(-1);
     } else if (e.key === 'Tab') {
@@ -229,7 +240,11 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
           )}
           <button
             type="button"
-            onClick={() => !disabled && setIsOpen(!isOpen)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!disabled) setIsOpen(prev => !prev);
+            }}
             className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
             tabIndex={-1}
           >
@@ -276,7 +291,11 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
                     role="option"
                     aria-selected={isSelected}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => handleSelectOption(opt)}
+                    onMouseDown={(e) => {
+                      // Prevent input blur before selection completes
+                      e.preventDefault();
+                    }}
+                    onClick={(e) => handleSelectOption(opt, e)}
                     className={`flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer text-sm transition-colors ${
                       isHighlighted
                         ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
