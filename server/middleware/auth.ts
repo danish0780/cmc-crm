@@ -36,9 +36,17 @@ export async function authenticateUser(req: AuthenticatedRequest, res: Response,
     }
 
     // Verify user exists and is active
-    const user = await queryOne<any>(`
-      SELECT id, username, name, role, is_active, can_backdate_repairs FROM users WHERE id = ?
-    `, [payload.userId]);
+    let user: any = null;
+    try {
+      user = await queryOne<any>(`
+        SELECT id, username, name, role, is_active, can_backdate_repairs FROM users WHERE id = ?
+      `, [payload.userId]);
+    } catch (colErr: any) {
+      // Graceful fallback if can_backdate_repairs does not exist in schema yet
+      user = await queryOne<any>(`
+        SELECT id, username, name, role, is_active FROM users WHERE id = ?
+      `, [payload.userId]);
+    }
 
     if (!user || !user.is_active) {
       return res.status(403).json({ error: 'User account is inactive or disabled.' });

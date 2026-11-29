@@ -196,9 +196,23 @@ export const db = sqliteDb || {
   transaction: (fn: any) => fn,
 };
 
+export async function initPostgresSchema() {
+  if (!isPostgres || !pgPool) return;
+  try {
+    // Ensure all critical columns and tables exist safely and idempotently
+    await pgPool.query(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS can_backdate_repairs INTEGER NOT NULL DEFAULT 0;
+    `);
+    console.log('[DATABASE] PostgreSQL schema verified: users.can_backdate_repairs present.');
+  } catch (err: any) {
+    console.error('[DATABASE] PostgreSQL schema verification error:', err.message);
+  }
+}
+
 export function initDb() {
   if (isPostgres) {
     console.log('[DATABASE] Running in PostgreSQL Mode with Neon Cloud connection pool.');
+    initPostgresSchema();
     return;
   }
 

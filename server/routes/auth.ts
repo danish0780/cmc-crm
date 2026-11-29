@@ -207,11 +207,20 @@ router.post('/change-password', authenticateUser, async (req: AuthenticatedReque
 // GET /api/auth/employees (Admin only)
 router.get('/employees', authenticateUser, requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
   try {
-    const employees = await queryAll(`
-      SELECT id, username, name, role, can_backdate_repairs, is_active, created_at, updated_at
-      FROM users
-      ORDER BY role ASC, name ASC
-    `);
+    let employees: any[] = [];
+    try {
+      employees = await queryAll(`
+        SELECT id, username, name, role, can_backdate_repairs, is_active, created_at, updated_at
+        FROM users
+        ORDER BY role ASC, name ASC
+      `);
+    } catch (colErr: any) {
+      employees = await queryAll(`
+        SELECT id, username, name, role, 0 as can_backdate_repairs, is_active, created_at, updated_at
+        FROM users
+        ORDER BY role ASC, name ASC
+      `);
+    }
     return res.json(employees);
   } catch (err: any) {
     return res.status(500).json({ error: 'Failed to retrieve employees.' });
