@@ -138,7 +138,7 @@ export const Customers: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white flex items-center gap-2">
+          <h1 className="text-2xl font-black text-cmc-text flex items-center gap-2">
             <Users className="w-6 h-6 text-cmc-red" />
             <span>Customer Directory</span>
           </h1>
@@ -151,7 +151,7 @@ export const Customers: React.FC = () => {
           {isAdmin && (
             <button
               onClick={() => setShowMergeModal(true)}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-purple-950/40 border border-purple-800/40 text-purple-300 hover:bg-purple-900/50 text-xs font-semibold transition-all"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-300 hover:bg-purple-600 hover:text-white text-xs font-semibold transition-all"
             >
               <GitMerge className="w-4 h-4" />
               <span>Merge Records</span>
@@ -179,15 +179,15 @@ export const Customers: React.FC = () => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search customers by name, phone, or alternate phone..."
-          className="w-full bg-cmc-card border border-cmc-border rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-cmc-muted focus:outline-none focus:border-cmc-red"
+          className="w-full bg-cmc-card border border-cmc-border rounded-xl py-2.5 pl-10 pr-4 text-sm text-cmc-text placeholder-cmc-muted focus:outline-none focus:border-cmc-red"
         />
       </div>
 
       {/* Customers Table */}
-      <div className="bg-cmc-card border border-cmc-border rounded-2xl overflow-hidden">
+      <div className="bg-cmc-card border border-cmc-border rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cmc-charcoal text-cmc-muted border-b border-cmc-border uppercase tracking-wider font-bold">
+            <thead className="bg-cmc-card border-b border-cmc-border text-cmc-muted uppercase tracking-wider font-bold">
               <tr>
                 <th className="p-4">Customer Name</th>
                 <th className="p-4">Primary Phone</th>
@@ -213,7 +213,7 @@ export const Customers: React.FC = () => {
               ) : (
                 customers.map((cust) => (
                   <tr key={cust.id} className="hover:bg-cmc-card-hover transition-colors">
-                    <td className="p-4 font-bold text-white">
+                    <td className="p-4 font-bold text-cmc-text">
                       <button
                         onClick={() => openCustomerDetails(cust)}
                         className="hover:text-cmc-red text-left font-semibold"
@@ -224,10 +224,10 @@ export const Customers: React.FC = () => {
                         <div className="text-[10px] text-cmc-muted truncate max-w-[200px]">{cust.address}</div>
                       )}
                     </td>
-                    <td className="p-4 font-mono text-gray-200">{cust.phone}</td>
+                    <td className="p-4 font-mono text-cmc-text font-medium">{cust.phone}</td>
                     <td className="p-4 font-mono text-cmc-muted">{cust.alt_phone || '-'}</td>
-                    <td className="p-4 font-semibold text-gray-300">
-                      <span className="px-2 py-0.5 rounded-md bg-cmc-charcoal border border-cmc-border">
+                    <td className="p-4 font-semibold text-cmc-text">
+                      <span className="px-2 py-0.5 rounded-md bg-cmc-card border border-cmc-border">
                         {cust.total_repairs || 0} repairs
                       </span>
                     </td>
@@ -237,7 +237,7 @@ export const Customers: React.FC = () => {
                     <td className="p-4 text-right space-x-2">
                       <button
                         onClick={() => openCustomerDetails(cust)}
-                        className="px-2.5 py-1 rounded-lg bg-cmc-charcoal border border-cmc-border text-xs font-semibold hover:border-cmc-red text-gray-300"
+                        className="px-2.5 py-1.5 rounded-lg bg-cmc-card border border-cmc-border text-xs font-semibold hover:border-cmc-red text-cmc-text transition-all"
                       >
                         History
                       </button>
@@ -254,7 +254,7 @@ export const Customers: React.FC = () => {
                           });
                           setShowAddModal(true);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-cmc-red/20 border border-cmc-red/40 text-xs font-semibold text-cmc-red hover:bg-cmc-red hover:text-white"
+                        className="px-2.5 py-1.5 rounded-lg bg-cmc-red/10 border border-cmc-red/30 text-xs font-semibold text-cmc-red hover:bg-cmc-red hover:text-white transition-all"
                       >
                         Edit
                       </button>
@@ -290,23 +290,23 @@ export const Customers: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-300 mb-1">
-              Full Name *
+            <label className="cmc-label">
+              Full Name <span className="text-cmc-red">*</span>
             </label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="e.g. Rahul Sharma"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red"
+              className="cmc-input"
               required
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1">
-                Primary Phone *
+              <label className="cmc-label">
+                Primary Phone <span className="text-cmc-red">*</span>
               </label>
               <input
                 type="text"
@@ -314,12 +314,12 @@ export const Customers: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 onBlur={handlePhoneBlur}
                 placeholder="10-digit mobile number"
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red"
+                className="cmc-input font-mono"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1">
+              <label className="cmc-label">
                 Alternate Phone (Optional)
               </label>
               <input
@@ -327,13 +327,13 @@ export const Customers: React.FC = () => {
                 value={formData.alt_phone}
                 onChange={(e) => setFormData({ ...formData, alt_phone: e.target.value })}
                 placeholder="Alternate phone"
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red"
+                className="cmc-input font-mono"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-300 mb-1">
+            <label className="cmc-label">
               Address (Optional)
             </label>
             <input
@@ -341,12 +341,12 @@ export const Customers: React.FC = () => {
               value={formData.address}
               onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               placeholder="e.g. Near Station Road, Ratlam"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red"
+              className="cmc-input"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-300 mb-1">
+            <label className="cmc-label">
               Email (Optional)
             </label>
             <input
@@ -354,33 +354,33 @@ export const Customers: React.FC = () => {
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="e.g. customer@gmail.com"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red"
+              className="cmc-input"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-300 mb-1">
+            <label className="cmc-label">
               Customer Notes
             </label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="Special customer requests or history notes..."
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red h-20"
+              className="cmc-input h-20 resize-y"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex justify-end gap-3 pt-4 border-t border-cmc-border">
             <button
               type="button"
               onClick={() => setShowAddModal(false)}
-              className="px-4 py-2 rounded-xl bg-cmc-charcoal border border-cmc-border text-xs font-semibold text-gray-300 hover:bg-cmc-border"
+              className="cmc-btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white text-xs font-bold shadow-lg shadow-cmc-red/20"
+              className="px-5 py-2.5 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white text-xs font-bold shadow-lg shadow-cmc-red/20 transition-all"
             >
               Save Customer
             </button>
@@ -398,45 +398,45 @@ export const Customers: React.FC = () => {
         {selectedCustomer && (
           <div className="space-y-6">
             {/* Contact Details Card */}
-            <div className="p-4 rounded-xl bg-cmc-charcoal border border-cmc-border space-y-2 text-xs">
-              <div className="grid grid-cols-2 gap-4">
+            <div className="p-4 rounded-xl bg-cmc-card border border-cmc-border space-y-2 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <span className="text-cmc-muted block">Phone:</span>
-                  <span className="font-mono font-bold text-white">{selectedCustomer.phone}</span>
+                  <span className="text-cmc-muted block font-medium">Phone:</span>
+                  <span className="font-mono font-bold text-cmc-text text-sm">{selectedCustomer.phone}</span>
                 </div>
                 <div>
-                  <span className="text-cmc-muted block">Alt Phone:</span>
-                  <span className="font-mono text-gray-300">{selectedCustomer.alt_phone || 'None'}</span>
+                  <span className="text-cmc-muted block font-medium">Alt Phone:</span>
+                  <span className="font-mono text-cmc-text">{selectedCustomer.alt_phone || 'None'}</span>
                 </div>
                 <div>
-                  <span className="text-cmc-muted block">Address:</span>
-                  <span className="text-gray-200">{selectedCustomer.address || 'N/A'}</span>
+                  <span className="text-cmc-muted block font-medium">Address:</span>
+                  <span className="text-cmc-text">{selectedCustomer.address || 'N/A'}</span>
                 </div>
                 <div>
-                  <span className="text-cmc-muted block">Email:</span>
-                  <span className="text-gray-200">{selectedCustomer.email || 'N/A'}</span>
+                  <span className="text-cmc-muted block font-medium">Email:</span>
+                  <span className="text-cmc-text">{selectedCustomer.email || 'N/A'}</span>
                 </div>
               </div>
             </div>
 
             {/* ADMIN ONLY Financial Breakdown */}
             {isAdmin && customerDetails?.financialSummary && (
-              <div className="p-4 rounded-xl bg-purple-950/40 border border-purple-800/40 space-y-2">
-                <div className="text-xs font-bold text-purple-300 uppercase">
+              <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30 space-y-2">
+                <div className="text-xs font-bold text-purple-600 dark:text-purple-300 uppercase">
                   Financial Summary (Admin Only)
                 </div>
-                <div className="grid grid-cols-3 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <span className="text-cmc-muted block">Total Invoiced:</span>
-                    <span className="font-bold text-white">₹{Number(customerDetails.financialSummary.total_invoiced).toFixed(2)}</span>
+                    <span className="text-cmc-muted block font-medium">Total Invoiced:</span>
+                    <span className="font-bold text-cmc-text text-sm">₹{Number(customerDetails.financialSummary.total_invoiced).toFixed(2)}</span>
                   </div>
                   <div>
-                    <span className="text-cmc-muted block">Total Advance:</span>
-                    <span className="font-bold text-emerald-400">₹{Number(customerDetails.financialSummary.total_advance).toFixed(2)}</span>
+                    <span className="text-cmc-muted block font-medium">Total Advance:</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">₹{Number(customerDetails.financialSummary.total_advance).toFixed(2)}</span>
                   </div>
                   <div>
-                    <span className="text-cmc-muted block">Balance Due:</span>
-                    <span className="font-bold text-rose-400">₹{Number(customerDetails.financialSummary.total_balance_due).toFixed(2)}</span>
+                    <span className="text-cmc-muted block font-medium">Balance Due:</span>
+                    <span className="font-bold text-rose-600 dark:text-rose-400 text-sm">₹{Number(customerDetails.financialSummary.total_balance_due).toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -444,28 +444,28 @@ export const Customers: React.FC = () => {
 
             {/* Repair Job History */}
             <div className="space-y-3">
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
+              <h4 className="text-sm font-bold text-cmc-text flex items-center gap-2">
                 <History className="w-4 h-4 text-cmc-red" />
                 <span>Associated Repair Jobs ({customerDetails?.repairs?.length || 0})</span>
               </h4>
 
               <div className="space-y-2">
                 {!customerDetails?.repairs || customerDetails.repairs.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-cmc-muted bg-cmc-charcoal rounded-xl border border-cmc-border">
+                  <div className="p-4 text-center text-xs text-cmc-muted bg-cmc-card rounded-xl border border-cmc-border">
                     No repair history on record for this customer.
                   </div>
                 ) : (
                   customerDetails.repairs.map((job) => (
                     <div
                       key={job.id}
-                      className="p-3.5 rounded-xl bg-cmc-charcoal border border-cmc-border flex items-center justify-between text-xs hover:border-cmc-red/60 transition-colors"
+                      className="p-3.5 rounded-xl bg-cmc-card border border-cmc-border flex items-center justify-between text-xs hover:border-cmc-red/60 transition-colors"
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-white">{job.id}</span>
+                          <span className="font-mono font-bold text-cmc-text">{job.id}</span>
                           <StatusBadge status={job.status} />
                         </div>
-                        <div className="text-gray-300 font-semibold mt-1">
+                        <div className="text-cmc-text font-semibold mt-1">
                           {job.brand} {job.model} ({job.reported_problem})
                         </div>
                         <div className="text-[10px] text-cmc-muted mt-0.5">
@@ -478,7 +478,7 @@ export const Customers: React.FC = () => {
                           href={`/api/pdf/job-card/${job.id}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="p-2 rounded-lg bg-cmc-card border border-cmc-border text-gray-300 hover:text-white flex items-center gap-1"
+                          className="p-2 rounded-lg bg-cmc-card border border-cmc-border text-cmc-text hover:text-cmc-red flex items-center gap-1 transition-colors"
                         >
                           <FileText className="w-3.5 h-3.5 text-cmc-red" />
                           <span>PDF</span>
@@ -505,13 +505,13 @@ export const Customers: React.FC = () => {
           </p>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">
+            <label className="cmc-label">
               Primary Customer (Target to keep)
             </label>
             <select
               value={mergePrimaryId}
               onChange={(e) => setMergePrimaryId(e.target.value)}
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
             >
               <option value="">Select primary customer...</option>
               {customers.map((c) => (
@@ -523,13 +523,13 @@ export const Customers: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">
+            <label className="cmc-label">
               Secondary Customer (Record to delete after merge)
             </label>
             <select
               value={mergeSecondaryId}
               onChange={(e) => setMergeSecondaryId(e.target.value)}
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
             >
               <option value="">Select secondary customer...</option>
               {customers.map((c) => (
@@ -540,16 +540,16 @@ export const Customers: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex justify-end gap-3 pt-4 border-t border-cmc-border">
             <button
               onClick={() => setShowMergeModal(false)}
-              className="px-4 py-2 rounded-xl bg-cmc-charcoal border border-cmc-border text-gray-300"
+              className="cmc-btn-secondary"
             >
               Cancel
             </button>
             <button
               onClick={handleMerge}
-              className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold"
+              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold transition-all shadow-md"
             >
               Confirm & Merge Records
             </button>

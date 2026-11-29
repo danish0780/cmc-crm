@@ -76,7 +76,10 @@ CMC Complete Mobile Care में आपका स्वागत है।
   const cloudApiToken = process.env.WHATSAPP_CLOUD_API_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
 
-  if (cloudApiToken && phoneNumberId) {
+  // BLOCK OUTBOUND EXTERNAL NOTIFICATIONS IN NON-PRODUCTION / DEVELOPMENT / TESTING
+  const isOutboundBlocked = process.env.NODE_ENV !== 'production' || process.env.BLOCK_OUTBOUND_COMMUNICATION === 'true';
+
+  if (!isOutboundBlocked && cloudApiToken && phoneNumberId) {
     try {
       await execute(`UPDATE whatsapp_notifications SET status = 'SENDING' WHERE id = ?`, [notificationId]);
 

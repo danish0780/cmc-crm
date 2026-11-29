@@ -39,7 +39,7 @@ export const Reports: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-white flex items-center gap-2">
+        <h1 className="text-2xl font-black text-cmc-text flex items-center gap-2">
           <BarChart3 className="w-6 h-6 text-cmc-red" />
           <span>Financial Reports & Audit Trail (Admin Only)</span>
         </h1>
@@ -52,27 +52,27 @@ export const Reports: React.FC = () => {
         <>
           {/* Summary Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border">
+            <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border shadow-sm">
               <div className="text-xs text-cmc-muted font-medium">Monthly Collections</div>
-              <div className="text-2xl font-black text-white mt-1">₹{Number(financials.monthCollection).toFixed(2)}</div>
+              <div className="text-2xl font-black text-cmc-text mt-1">₹{Number(financials.monthCollection).toFixed(2)}</div>
             </div>
-            <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border">
+            <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border shadow-sm">
               <div className="text-xs text-cmc-muted font-medium">Monthly Invoiced</div>
-              <div className="text-2xl font-black text-blue-400 mt-1">₹{Number(financials.monthInvoiced).toFixed(2)}</div>
+              <div className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">₹{Number(financials.monthInvoiced).toFixed(2)}</div>
             </div>
-            <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border">
+            <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border shadow-sm">
               <div className="text-xs text-cmc-muted font-medium">Monthly Expenses</div>
-              <div className="text-2xl font-black text-rose-400 mt-1">₹{Number(financials.monthExpenses).toFixed(2)}</div>
+              <div className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">₹{Number(financials.monthExpenses).toFixed(2)}</div>
             </div>
-            <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border">
+            <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border shadow-sm">
               <div className="text-xs text-cmc-muted font-medium">Estimated Profit</div>
-              <div className="text-2xl font-black text-emerald-400 mt-1">₹{Number(financials.estimatedProfit).toFixed(2)}</div>
+              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">₹{Number(financials.estimatedProfit).toFixed(2)}</div>
             </div>
           </div>
 
           {/* Revenue Chart */}
-          <div className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+          <div className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4 shadow-sm">
+            <h3 className="text-sm font-bold text-cmc-text flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-cmc-red" />
               <span>Daily Collection Trend (Last 7 Days)</span>
             </h3>
@@ -86,10 +86,10 @@ export const Reports: React.FC = () => {
                       <stop offset="95%" stopColor="#E30613" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2E3440" />
-                  <XAxis dataKey="date" stroke="#9CA3AF" fontSize={11} />
-                  <YAxis stroke="#9CA3AF" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: '#17191D', borderColor: '#2E3440', color: '#FFF' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-cmc-border/60" />
+                  <XAxis dataKey="date" stroke="currentColor" className="text-cmc-muted" fontSize={11} />
+                  <YAxis stroke="currentColor" className="text-cmc-muted" fontSize={11} />
+                  <Tooltip contentStyle={{ backgroundColor: 'var(--cmc-card)', borderColor: 'var(--cmc-border)', color: 'var(--cmc-text)', borderRadius: '0.75rem' }} />
                   <Area type="monotone" dataKey="collection" stroke="#E30613" fillOpacity={1} fill="url(#colorCollection)" />
                 </AreaChart>
               </ResponsiveContainer>
@@ -99,15 +99,15 @@ export const Reports: React.FC = () => {
       )}
 
       {/* Audit Log Table */}
-      <div className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4">
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <History className="w-4 h-4 text-purple-400" />
+      <div className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4 shadow-sm">
+        <h3 className="text-sm font-bold text-cmc-text flex items-center gap-2">
+          <History className="w-4 h-4 text-purple-500" />
           <span>System Audit Trail</span>
         </h3>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cmc-charcoal text-cmc-muted border-b border-cmc-border uppercase font-bold">
+            <thead className="bg-cmc-card border-b border-cmc-border text-cmc-muted uppercase font-bold">
               <tr>
                 <th className="p-3">Time</th>
                 <th className="p-3">User</th>
@@ -117,13 +117,13 @@ export const Reports: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-cmc-border/60">
               {auditLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-cmc-card-hover">
+                <tr key={log.id} className="hover:bg-cmc-card-hover transition-colors">
                   <td className="p-3 font-mono text-cmc-muted">
                     {new Date(log.created_at).toLocaleString('en-IN')}
                   </td>
-                  <td className="p-3 font-semibold text-white">{log.user_name} ({log.user_role})</td>
-                  <td className="p-3 font-mono text-cmc-red">{log.action}</td>
-                  <td className="p-3 text-gray-300">{log.details || '-'}</td>
+                  <td className="p-3 font-semibold text-cmc-text">{log.user_name} ({log.user_role})</td>
+                  <td className="p-3 font-mono text-cmc-red font-semibold">{log.action}</td>
+                  <td className="p-3 text-cmc-text">{log.details || '-'}</td>
                 </tr>
               ))}
             </tbody>

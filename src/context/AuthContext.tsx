@@ -34,11 +34,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isCapacitor() ||
       (typeof window !== 'undefined' &&
         (window.location.protocol === 'file:' ||
-          window.location.protocol === 'capacitor:' ||
-          window.location.hostname === 'localhost' ||
-          window.location.hostname === '127.0.0.1'))
+          window.location.protocol === 'capacitor:'))
     ) {
       axios.defaults.baseURL = PRODUCTION_BACKEND_URL;
+    } else {
+      axios.defaults.baseURL = '';
     }
 
     if (token) {

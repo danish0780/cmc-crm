@@ -115,7 +115,7 @@ export const Inventory: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white flex items-center gap-2">
+          <h1 className="text-2xl font-black text-cmc-text flex items-center gap-2">
             <Package className="w-6 h-6 text-cmc-red" />
             <span>Spare Parts Inventory</span>
           </h1>
@@ -145,18 +145,18 @@ export const Inventory: React.FC = () => {
 
       {/* ADMIN ONLY Valuation Summary Banner */}
       {isAdmin && valuation && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-purple-950/40 border border-purple-800/40 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-xs">
           <div>
-            <span className="text-purple-300 block">Total Catalog SKUs</span>
-            <span className="text-xl font-bold text-white">{valuation.total_skus} SKUs ({valuation.total_units} units)</span>
+            <span className="text-purple-600 dark:text-purple-300 block font-medium">Total Catalog SKUs</span>
+            <span className="text-xl font-bold text-cmc-text">{valuation.total_skus} SKUs ({valuation.total_units} units)</span>
           </div>
           <div>
-            <span className="text-purple-300 block">Total Purchase Valuation</span>
-            <span className="text-xl font-bold text-white">₹{Number(valuation.total_purchase_valuation).toFixed(2)}</span>
+            <span className="text-purple-600 dark:text-purple-300 block font-medium">Total Purchase Valuation</span>
+            <span className="text-xl font-bold text-cmc-text">₹{Number(valuation.total_purchase_valuation).toFixed(2)}</span>
           </div>
           <div>
-            <span className="text-purple-300 block">Selling Valuation</span>
-            <span className="text-xl font-bold text-emerald-400">₹{Number(valuation.total_selling_valuation).toFixed(2)}</span>
+            <span className="text-purple-600 dark:text-purple-300 block font-medium">Selling Valuation</span>
+            <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">₹{Number(valuation.total_selling_valuation).toFixed(2)}</span>
           </div>
         </div>
       )}
@@ -170,14 +170,14 @@ export const Inventory: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search parts by name, SKU, compatible models..."
-            className="w-full bg-cmc-card border border-cmc-border rounded-xl py-2.5 pl-10 pr-4 text-xs text-white placeholder-cmc-muted focus:outline-none focus:border-cmc-red"
+            className="w-full bg-cmc-card border border-cmc-border rounded-xl py-2.5 pl-10 pr-4 text-xs text-cmc-text placeholder-cmc-muted focus:outline-none focus:border-cmc-red"
           />
         </div>
 
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="bg-cmc-card border border-cmc-border rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cmc-red"
+          className="bg-cmc-card border border-cmc-border rounded-xl px-3 py-2.5 text-xs text-cmc-text focus:outline-none focus:border-cmc-red"
         >
           <option value="">All Categories</option>
           <option value="Screen">Screen / Display</option>
@@ -194,20 +194,20 @@ export const Inventory: React.FC = () => {
           onClick={() => setLowStockFilter(!lowStockFilter)}
           className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
             lowStockFilter
-              ? 'bg-amber-950/60 border-amber-800 text-amber-300'
-              : 'bg-cmc-card border-cmc-border text-cmc-muted hover:text-white'
+              ? 'bg-amber-500/10 border-amber-500/40 text-amber-600 dark:text-amber-300'
+              : 'bg-cmc-card border-cmc-border text-cmc-muted hover:text-cmc-text'
           }`}
         >
-          <AlertTriangle className="w-4 h-4 text-amber-400" />
+          <AlertTriangle className="w-4 h-4 text-amber-500" />
           <span>Low Stock Only</span>
         </button>
       </div>
 
       {/* Parts Table */}
-      <div className="bg-cmc-card border border-cmc-border rounded-2xl overflow-hidden">
+      <div className="bg-cmc-card border border-cmc-border rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cmc-charcoal text-cmc-muted border-b border-cmc-border uppercase tracking-wider font-bold">
+            <thead className="bg-cmc-card border-b border-cmc-border text-cmc-muted uppercase tracking-wider font-bold">
               <tr>
                 <th className="p-4">Part Name</th>
                 <th className="p-4">Category</th>
@@ -234,35 +234,35 @@ export const Inventory: React.FC = () => {
               ) : (
                 parts.map((part) => (
                   <tr key={part.id} className="hover:bg-cmc-card-hover transition-colors">
-                    <td className="p-4 font-bold text-white">
+                    <td className="p-4 font-bold text-cmc-text">
                       {part.name}
                       {part.sku && <div className="text-[10px] text-cmc-muted font-mono">{part.sku}</div>}
                     </td>
                     <td className="p-4">
-                      <span className="px-2 py-0.5 rounded-md bg-cmc-charcoal border border-cmc-border text-gray-300">
+                      <span className="px-2 py-0.5 rounded-md bg-cmc-card border border-cmc-border text-cmc-text">
                         {part.category}
                       </span>
                     </td>
                     <td className="p-4 text-cmc-muted max-w-[150px] truncate">{part.compatible_models || 'Universal'}</td>
                     <td className="p-4 font-mono font-bold">
-                      <span className={part.quantity <= part.min_threshold ? 'text-amber-400' : 'text-emerald-400'}>
+                      <span className={part.quantity <= part.min_threshold ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}>
                         {part.quantity} units
                       </span>
                       {part.quantity <= part.min_threshold && (
-                        <div className="text-[10px] text-amber-500 font-semibold">Low Stock (Min {part.min_threshold})</div>
+                        <div className="text-[10px] text-amber-600 dark:text-amber-500 font-semibold">Low Stock (Min {part.min_threshold})</div>
                       )}
                     </td>
                     {isAdmin && (
-                      <td className="p-4 font-mono text-purple-300">₹{Number(part.purchase_price).toFixed(2)}</td>
+                      <td className="p-4 font-mono text-purple-600 dark:text-purple-300 font-semibold">₹{Number(part.purchase_price).toFixed(2)}</td>
                     )}
-                    <td className="p-4 font-mono text-white">₹{Number(part.selling_price).toFixed(2)}</td>
+                    <td className="p-4 font-mono text-cmc-text font-bold">₹{Number(part.selling_price).toFixed(2)}</td>
                     <td className="p-4 text-right space-x-2">
                       <button
                         onClick={() => {
                           setSelectedPart(part);
                           setShowAdjustModal(true);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-cmc-charcoal border border-cmc-border text-xs font-semibold text-gray-300 hover:text-white"
+                        className="px-2.5 py-1.5 rounded-lg bg-cmc-card border border-cmc-border text-xs font-semibold text-cmc-text hover:border-cmc-red transition-all"
                       >
                         Adjust Stock
                       </button>
@@ -285,7 +285,7 @@ export const Inventory: React.FC = () => {
                             });
                             setShowAddModal(true);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-cmc-red/20 border border-cmc-red/40 text-xs font-semibold text-cmc-red hover:bg-cmc-red hover:text-white"
+                          className="px-2.5 py-1.5 rounded-lg bg-cmc-red/10 border border-cmc-red/30 text-xs font-semibold text-cmc-red hover:bg-cmc-red hover:text-white transition-all"
                         >
                           Edit
                         </button>
@@ -306,27 +306,27 @@ export const Inventory: React.FC = () => {
         title={selectedPart ? 'Edit Spare Part' : 'Add New Spare Part'}
       >
         <form onSubmit={handleSavePart} className="space-y-4 text-xs">
-          {error && <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200">{error}</div>}
+          {error && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 font-medium">{error}</div>}
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Part Name *</label>
+            <label className="cmc-label">Part Name <span className="text-cmc-red">*</span></label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="e.g. Samsung M31 OLED Display Screen"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
               required
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">Category *</label>
+              <label className="cmc-label">Category <span className="text-cmc-red">*</span></label>
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+                className="cmc-input"
               >
                 <option value="Screen">Screen / Display</option>
                 <option value="Battery">Battery</option>
@@ -339,81 +339,81 @@ export const Inventory: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">SKU / Code</label>
+              <label className="cmc-label">SKU / Code</label>
               <input
                 type="text"
                 value={formData.sku}
                 onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
                 placeholder="e.g. SCR-SAM-M31"
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+                className="cmc-input font-mono"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Compatible Models</label>
+            <label className="cmc-label">Compatible Models</label>
             <input
               type="text"
               value={formData.compatibleModels}
               onChange={(e) => setFormData({ ...formData, compatibleModels: e.target.value })}
               placeholder="e.g. Samsung M31, M31s, F41"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">Initial Qty</label>
+              <label className="cmc-label">Initial Qty</label>
               <input
                 type="number"
                 value={formData.quantity}
                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+                className="cmc-input font-mono"
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">Min Alert Threshold</label>
+              <label className="cmc-label">Min Alert Threshold</label>
               <input
                 type="number"
                 value={formData.minThreshold}
                 onChange={(e) => setFormData({ ...formData, minThreshold: e.target.value })}
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+                className="cmc-input font-mono"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">Purchase Price (₹) [Admin Only]</label>
+              <label className="cmc-label">Purchase Price (₹) [Admin Only]</label>
               <input
                 type="number"
                 value={formData.purchasePrice}
                 onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })}
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+                className="cmc-input font-mono"
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">Selling Price (₹)</label>
+              <label className="cmc-label">Selling Price (₹)</label>
               <input
                 type="number"
                 value={formData.sellingPrice}
                 onChange={(e) => setFormData({ ...formData, sellingPrice: e.target.value })}
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+                className="cmc-input font-mono"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex justify-end gap-3 pt-4 border-t border-cmc-border">
             <button
               type="button"
               onClick={() => setShowAddModal(false)}
-              className="px-4 py-2 rounded-xl bg-cmc-charcoal border border-cmc-border text-gray-300"
+              className="cmc-btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold"
+              className="px-5 py-2.5 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold transition-all shadow-md shadow-cmc-red/20"
             >
               Save Part
             </button>
@@ -429,11 +429,11 @@ export const Inventory: React.FC = () => {
       >
         <form onSubmit={handleAdjustStock} className="space-y-4 text-xs">
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Adjustment Action</label>
+            <label className="cmc-label">Adjustment Action</label>
             <select
               value={adjustType}
               onChange={(e) => setAdjustType(e.target.value as any)}
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
             >
               <option value="ADDITION">Purchase Addition (+)</option>
               <option value="REDUCTION">Manual Stock Reduction (-)</option>
@@ -441,40 +441,40 @@ export const Inventory: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Quantity Units</label>
+            <label className="cmc-label">Quantity Units <span className="text-cmc-red">*</span></label>
             <input
               type="number"
               min="1"
               value={adjustQty}
               onChange={(e) => setAdjustQty(e.target.value)}
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input font-mono"
               required
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Reason / Note</label>
+            <label className="cmc-label">Reason / Note <span className="text-cmc-red">*</span></label>
             <input
               type="text"
               value={adjustReason}
               onChange={(e) => setAdjustReason(e.target.value)}
               placeholder="e.g. New stock purchased from supplier, damaged stock"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
               required
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex justify-end gap-3 pt-4 border-t border-cmc-border">
             <button
               type="button"
               onClick={() => setShowAdjustModal(false)}
-              className="px-4 py-2 rounded-xl bg-cmc-charcoal border border-cmc-border text-gray-300"
+              className="cmc-btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold"
+              className="px-5 py-2.5 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold transition-all shadow-md shadow-cmc-red/20"
             >
               Confirm Stock Adjustment
             </button>

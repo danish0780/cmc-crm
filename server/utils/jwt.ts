@@ -7,6 +7,7 @@ export interface TokenPayload {
   username: string;
   name: string;
   role: 'ADMIN' | 'EMPLOYEE';
+  canBackdateRepairs?: boolean;
   sessionId: string;
 }
 

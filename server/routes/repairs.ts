@@ -150,10 +150,11 @@ router.get('/:id', authenticateUser, requireEmployeeOrAdmin, async (req: Authent
   }
 });
 
-// POST /api/repairs - Create new repair job
+// POST /api/repairs - Create new repair job (supports existing customerId or new customer creation in one safe transaction)
 router.post('/', authenticateUser, requireEmployeeOrAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const {
-    customerId,
+    customerId: providedCustomerId,
+    customerData,
     brand,
     model,
     color,
@@ -164,21 +165,79 @@ router.post('/', authenticateUser, requireEmployeeOrAdmin, async (req: Authentic
     estimatedCost = 0,
     advancePayment = 0,
     expectedDeliveryDate,
+    receivedAt: requestedReceivedAt,
   } = req.body;
 
-  if (!customerId || !brand || !model || !reportedProblem || !deviceCondition) {
-    return res.status(400).json({ error: 'Customer, Brand, Model, Reported Problem, and Device Condition are required.' });
+  if (!brand || !model || !reportedProblem || !deviceCondition) {
+    return res.status(400).json({ error: 'Brand, Model, Reported Problem, and Device Condition are required.' });
+  }
+
+  if (!providedCustomerId && (!customerData || !customerData.name || !customerData.phone)) {
+    return res.status(400).json({ error: 'Customer information (Name and Phone) or existing Customer ID is required.' });
   }
 
   try {
-    const customer = await queryOne<any>(`SELECT * FROM customers WHERE id = ?`, [customerId]);
-    if (!customer) {
-      return res.status(404).json({ error: 'Customer not found.' });
+    let finalCustomerId = providedCustomerId;
+    let customer: any = null;
+
+    if (finalCustomerId) {
+      customer = await queryOne<any>(`SELECT * FROM customers WHERE id = ?`, [finalCustomerId]);
+      if (!customer) {
+        return res.status(404).json({ error: 'Customer not found.' });
+      }
+    } else {
+      // Find or create customer safely
+      const normalizedPhone = customerData.phone.replace(/[^\d+]/g, '');
+      const existing = await queryOne<any>(`
+        SELECT * FROM customers 
+        WHERE phone = ? OR phone = ? OR alt_phone = ? OR alt_phone = ?
+        LIMIT 1
+      `, [normalizedPhone, customerData.phone, normalizedPhone, customerData.phone]);
+
+      if (existing) {
+        finalCustomerId = existing.id;
+        customer = existing;
+      } else {
+        const custResult = await execute(`
+          INSERT INTO customers (name, phone, alt_phone, address, email, notes)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `, [
+          customerData.name.trim(),
+          normalizedPhone,
+          customerData.altPhone?.trim() || null,
+          customerData.address?.trim() || null,
+          customerData.email?.trim() || null,
+          customerData.notes?.trim() || null,
+        ]);
+        finalCustomerId = custResult.lastInsertRowid;
+        customer = await queryOne<any>(`SELECT * FROM customers WHERE id = ?`, [finalCustomerId]);
+      }
     }
 
     const jobId = await generateNextJobId();
     const userId = req.user!.userId;
-    const receivedAt = new Date().toISOString();
+    
+    // Determine received_at timestamp
+    let receivedAt = new Date().toISOString();
+    if (requestedReceivedAt) {
+      const parsedDate = new Date(requestedReceivedAt);
+      if (isNaN(parsedDate.getTime())) {
+        return res.status(400).json({ error: 'Invalid received date format.' });
+      }
+
+      // Check if requested date is in the past compared to today in Asia/Kolkata
+      const kolkataToday = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+      const requestedDateKolkata = new Date(parsedDate.getTime() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+
+      if (requestedDateKolkata < kolkataToday) {
+        // Requires backdate permission
+        const canBackdate = req.user?.canBackdateRepairs ?? (req.user?.role === 'ADMIN');
+        if (!canBackdate) {
+          return res.status(403).json({ error: 'Unauthorized: You do not have permission to enter backdated repair jobs.' });
+        }
+      }
+      receivedAt = parsedDate.toISOString();
+    }
 
     // Insert repair job with default status 'NOT_STARTED'
     await execute(`
@@ -188,7 +247,7 @@ router.post('/', authenticateUser, requireEmployeeOrAdmin, async (req: Authentic
         expected_delivery_date, status, created_by, updated_by
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NOT_STARTED', ?, ?)
     `, [
-      jobId, customerId, receivedAt, brand.trim(), model.trim(), color?.trim() || null,
+      jobId, finalCustomerId, receivedAt, brand.trim(), model.trim(), color?.trim() || null,
       reportedProblem.trim(), deviceCondition.trim(), accessoriesReceived?.trim() || null,
       repairNotes?.trim() || null, Number(estimatedCost), Number(advancePayment),
       expectedDeliveryDate || null, userId, userId

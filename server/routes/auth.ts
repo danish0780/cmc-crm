@@ -128,6 +128,7 @@ router.post('/login', async (req, res) => {
         username: user.username,
         name: user.name,
         role: user.role,
+        canBackdateRepairs: user.role === 'ADMIN' || Boolean(user.can_backdate_repairs),
         requiresPasswordChange: isDefaultPassword,
       },
     });
@@ -168,6 +169,7 @@ router.get('/me', authenticateUser, async (req: AuthenticatedRequest, res: Respo
         username: req.user?.username,
         name: req.user?.name,
         role: req.user?.role,
+        canBackdateRepairs: req.user?.canBackdateRepairs ?? (req.user?.role === 'ADMIN'),
         requiresPasswordChange: isDefaultPassword,
       }
     });
@@ -206,7 +208,7 @@ router.post('/change-password', authenticateUser, async (req: AuthenticatedReque
 router.get('/employees', authenticateUser, requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
   try {
     const employees = await queryAll(`
-      SELECT id, username, name, role, is_active, created_at, updated_at
+      SELECT id, username, name, role, can_backdate_repairs, is_active, created_at, updated_at
       FROM users
       ORDER BY role ASC, name ASC
     `);
@@ -218,7 +220,7 @@ router.get('/employees', authenticateUser, requireAdmin, async (_req: Authentica
 
 // POST /api/auth/employees (Admin only)
 router.post('/employees', authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-  const { username, name, password, role } = req.body;
+  const { username, name, password, role, can_backdate_repairs } = req.body;
 
   if (!username || !name || !password || !role) {
     return res.status(400).json({ error: 'All fields (username, name, password, role) are required.' });
@@ -235,10 +237,11 @@ router.post('/employees', authenticateUser, requireAdmin, async (req: Authentica
     }
 
     const passwordHash = bcrypt.hashSync(password, 10);
+    const allowBackdate = role === 'ADMIN' ? 1 : (can_backdate_repairs ? 1 : 0);
     const result = await execute(`
-      INSERT INTO users (username, name, password_hash, role, is_active)
-      VALUES (?, ?, ?, ?, 1)
-    `, [username.trim(), name.trim(), passwordHash, role]);
+      INSERT INTO users (username, name, password_hash, role, can_backdate_repairs, is_active)
+      VALUES (?, ?, ?, ?, ?, 1)
+    `, [username.trim(), name.trim(), passwordHash, role, allowBackdate]);
 
     await logAudit(req, 'CREATE_USER', 'USER', String(result.lastInsertRowid), `Created user ${username} (${role})`);
 
@@ -247,6 +250,7 @@ router.post('/employees', authenticateUser, requireAdmin, async (req: Authentica
       username: username.trim(),
       name: name.trim(),
       role,
+      can_backdate_repairs: allowBackdate,
       is_active: 1,
     });
   } catch (err: any) {
@@ -258,7 +262,7 @@ router.post('/employees', authenticateUser, requireAdmin, async (req: Authentica
 // PUT /api/auth/employees/:id (Admin only)
 router.put('/employees/:id', authenticateUser, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const id = String(req.params.id);
-  const { name, is_active, role, password } = req.body;
+  const { name, is_active, role, password, can_backdate_repairs } = req.body;
 
   try {
     const user = await queryOne<any>(`SELECT * FROM users WHERE id = ?`, [id]);
@@ -285,6 +289,10 @@ router.put('/employees/:id', authenticateUser, requireAdmin, async (req: Authent
     if (role !== undefined && (role === 'ADMIN' || role === 'EMPLOYEE')) {
       query += `, role = ?`;
       params.push(role);
+    }
+    if (can_backdate_repairs !== undefined) {
+      query += `, can_backdate_repairs = ?`;
+      params.push(can_backdate_repairs ? 1 : 0);
     }
     if (password && password.length >= 6) {
       query += `, password_hash = ?`;

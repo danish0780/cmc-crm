@@ -66,6 +66,67 @@ router.get('/check-duplicate', authenticateUser, requireEmployeeOrAdmin, async (
   }
 });
 
+// GET /api/customers/lookup-by-phone?phone=xxx - Complete phone-first intelligent lookup
+router.get('/lookup-by-phone', authenticateUser, requireEmployeeOrAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const { phone } = req.query;
+  if (!phone || typeof phone !== 'string') {
+    return res.status(400).json({ error: 'Phone number parameter is required.' });
+  }
+
+  const normalized = normalizePhoneNumber(phone);
+  if (!normalized || normalized.length < 10) {
+    return res.json({ found: false, message: 'Invalid or incomplete phone number' });
+  }
+
+  try {
+    const customer = await queryOne<any>(`
+      SELECT * FROM customers 
+      WHERE phone = ? OR phone = ? OR alt_phone = ? OR alt_phone = ?
+      LIMIT 1
+    `, [normalized, phone, normalized, phone]);
+
+    if (!customer) {
+      return res.json({ found: false, normalizedPhone: normalized });
+    }
+
+    // Retrieve previous repair history
+    const repairs = await queryAll(`
+      SELECT r.id, r.brand, r.model, r.color, r.reported_problem, r.device_condition,
+             r.status, r.received_at, r.estimated_cost, r.advance_payment, r.actual_delivery_date
+      FROM repair_jobs r
+      WHERE r.customer_id = ?
+      ORDER BY r.received_at DESC
+      LIMIT 10
+    `, [customer.id]);
+
+    // Financial balance calculation
+    const balance = await queryOne<any>(`
+      SELECT 
+        COALESCE(SUM(balance_due), 0) as total_balance_due,
+        COALESCE(SUM(total_amount), 0) as total_invoiced,
+        COALESCE(SUM(advance_paid), 0) as total_advance
+      FROM invoices
+      WHERE customer_id = ?
+    `, [customer.id]);
+
+    return res.json({
+      found: true,
+      customer,
+      normalizedPhone: normalized,
+      history: {
+        totalRepairs: repairs.length,
+        previousRepairs: repairs,
+        totalBalanceDue: Number(balance?.total_balance_due || 0),
+        totalInvoiced: Number(balance?.total_invoiced || 0),
+        lastVisit: repairs[0]?.received_at || customer.created_at,
+      }
+    });
+  } catch (err: any) {
+    console.error('Lookup customer by phone error:', err);
+    return res.status(500).json({ error: 'Failed to lookup customer.' });
+  }
+});
+
 // GET /api/customers/:id - Single customer with complete repair history & permissions check
 router.get('/:id', authenticateUser, requireEmployeeOrAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const { id } = req.params;

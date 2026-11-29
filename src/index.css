@@ -2,16 +2,85 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Default Dark Mode Tokens (100% Identical to original values) */
+  --cmc-dark: #0F1115;
+  --cmc-charcoal: #17191D;
+  --cmc-card: #1E222A;
+  --cmc-card-hover: #252A34;
+  --cmc-border: #2E3440;
+  --cmc-text: #F3F4F6;
+  --cmc-text-primary: #FFFFFF;
+  --cmc-text-secondary: #D1D5DB;
+  --cmc-muted: #9CA3AF;
+  --cmc-input-bg: #17191D;
+  --cmc-table-stripe: #17191D;
+  --cmc-input-border: #2E3440;
+  --cmc-surface-hover: #252A34;
+  color-scheme: dark;
+}
+
+html.light {
+  /* Premium Enterprise SaaS Light Theme Tokens */
+  --cmc-dark: #F5F7FB;
+  --cmc-charcoal: #FFFFFF;
+  --cmc-card: #FFFFFF;
+  --cmc-card-hover: #F8FAFC;
+  --cmc-border: #DCE3ED;
+  --cmc-text: #172033;
+  --cmc-text-primary: #0F172A;
+  --cmc-text-secondary: #475467;
+  --cmc-muted: #667085;
+  --cmc-input-bg: #FFFFFF;
+  --cmc-table-stripe: #F8FAFC;
+  --cmc-input-border: #CBD5E1;
+  --cmc-surface-hover: #F1F5F9;
+  color-scheme: light;
+}
+
 @layer base {
   body {
-    @apply bg-cmc-dark text-cmc-text font-sans antialiased selection:bg-cmc-red selection:text-white;
+    @apply bg-cmc-dark text-cmc-text font-sans antialiased selection:bg-cmc-red selection:text-white transition-colors duration-150;
+  }
+
+  /* Form control & typography reset for semantic themes */
+  input, select, textarea {
+    color-scheme: inherit;
   }
 }
 
-/* Custom Hexagonal Subtle Background Pattern */
-.bg-hex-pattern {
+/* Safe-area insets utilities for mobile headers and bottom navs (applied to Header & MobileNav) */
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* Modal and Form Input Utilities */
+.cmc-input {
+  @apply w-full bg-[var(--cmc-input-bg)] border border-[var(--cmc-input-border)] rounded-xl p-2.5 text-sm text-[var(--cmc-text)] placeholder-[var(--cmc-muted)] focus:outline-none focus:border-cmc-red focus:ring-1 focus:ring-cmc-red transition-all;
+}
+
+.cmc-label {
+  @apply block font-semibold text-xs sm:text-sm text-[var(--cmc-text)] mb-1.5;
+}
+
+.cmc-btn-secondary {
+  @apply px-4 py-2 rounded-xl bg-cmc-card border border-cmc-border text-[var(--cmc-text-secondary)] hover:text-[var(--cmc-text)] hover:bg-[var(--cmc-card-hover)] transition-colors font-medium;
+}
+
+/* Custom Hexagonal Background Pattern for Dark Mode */
+html.dark .bg-hex-pattern {
   background-color: #17191D;
   background-image: radial-gradient(rgba(227, 6, 19, 0.08) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+html.light .bg-hex-pattern {
+  background-color: #F5F7FB;
+  background-image: radial-gradient(rgba(227, 6, 19, 0.05) 1px, transparent 0);
   background-size: 24px 24px;
 }
 
@@ -22,11 +91,11 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #17191D;
+  background: var(--cmc-charcoal);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2E3440;
+  background: var(--cmc-border);
   border-radius: 3px;
 }
 

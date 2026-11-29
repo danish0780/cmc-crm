@@ -53,71 +53,71 @@ export const ForcePasswordChangeModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-md bg-cmc-card border border-rose-800/80 rounded-2xl shadow-2xl p-6 space-y-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn">
+      <div className="w-full max-w-md bg-cmc-card border border-rose-500/50 rounded-2xl shadow-2xl p-6 space-y-5">
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="p-3 rounded-full bg-rose-950/80 border border-rose-800 text-rose-400">
+          <div className="p-3 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
             <ShieldAlert className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-bold text-white">
+          <h3 className="text-lg font-bold text-cmc-text">
             Mandatory Password Change Required
           </h3>
           <p className="text-xs text-cmc-muted">
-            For production security, default account passwords (<code className="text-rose-300">admin123</code> / <code className="text-rose-300">emp123</code>) are disabled. You must set a secure password before continuing.
+            For production security, default account passwords (<code className="text-rose-500 font-semibold">admin123</code> / <code className="text-rose-500 font-semibold">emp123</code>) are disabled. You must set a secure password before continuing.
           </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-950/80 border border-rose-800 text-rose-200 text-xs">
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-200 text-xs font-medium">
             {error}
           </div>
         )}
 
         {success ? (
-          <div className="p-4 rounded-xl bg-emerald-950/80 border border-emerald-800 text-emerald-300 text-xs text-center flex flex-col items-center gap-2">
-            <CheckCircle className="w-6 h-6 text-emerald-400" />
+          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs text-center flex flex-col items-center gap-2">
+            <CheckCircle className="w-6 h-6 text-emerald-500" />
             <span className="font-bold">Password changed successfully! Reloading session...</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">
-                Current Initial Password
+              <label className="cmc-label">
+                Current Initial Password <span className="text-cmc-red">*</span>
               </label>
               <input
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Enter admin123 or emp123"
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red"
+                className="cmc-input font-mono"
                 required
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">
-                New Secure Password
+              <label className="cmc-label">
+                New Secure Password <span className="text-cmc-red">*</span>
               </label>
               <input
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red"
+                className="cmc-input font-mono"
                 required
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-gray-300 mb-1">
-                Confirm New Password
+              <label className="cmc-label">
+                Confirm New Password <span className="text-cmc-red">*</span>
               </label>
               <input
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter new password"
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-cmc-red"
+                className="cmc-input font-mono"
                 required
               />
             </div>
@@ -126,7 +126,7 @@ export const ForcePasswordChangeModal: React.FC = () => {
               <button
                 type="button"
                 onClick={logout}
-                className="text-xs text-cmc-muted hover:text-white underline"
+                className="text-xs text-cmc-muted hover:text-cmc-text underline transition-colors"
               >
                 Log Out
               </button>
@@ -134,7 +134,7 @@ export const ForcePasswordChangeModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-5 py-2.5 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold shadow-lg shadow-cmc-red/20 disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold shadow-lg shadow-cmc-red/20 disabled:opacity-50 transition-all"
               >
                 {loading ? 'Updating...' : 'Set Secure Password'}
               </button>

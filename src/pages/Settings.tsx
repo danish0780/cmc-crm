@@ -195,7 +195,7 @@ export const Settings: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black tracking-tight text-white flex items-center gap-2">
+          <h2 className="text-xl font-black tracking-tight text-cmc-text flex items-center gap-2">
             <SettingsIcon className="w-5 h-5 text-cmc-red" />
             <span>Store Configuration & Management</span>
           </h2>
@@ -206,10 +206,10 @@ export const Settings: React.FC = () => {
 
         <button
           onClick={loadSettingsData}
-          className="self-start sm:self-auto flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cmc-charcoal border border-cmc-border text-xs text-gray-300 hover:text-white transition-colors"
+          className="self-start sm:self-auto flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cmc-card border border-cmc-border text-xs text-cmc-text hover:border-cmc-red transition-all shadow-sm"
           title="Reload configuration"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
+          <RefreshCw className="w-3.5 h-3.5 text-cmc-red" />
           <span>Refresh</span>
         </button>
       </div>
@@ -218,31 +218,31 @@ export const Settings: React.FC = () => {
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 ${
             feedbackMessage.type === 'success'
-              ? 'bg-emerald-950/60 border-emerald-800/80 text-emerald-200'
-              : 'bg-rose-950/60 border-rose-800/80 text-rose-200'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-200'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-200'
           }`}
         >
           {feedbackMessage.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
           ) : (
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" />
           )}
-          <span>{feedbackMessage.text}</span>
+          <span className="font-medium">{feedbackMessage.text}</span>
         </div>
       )}
 
       {/* Main Settings Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Store Profile & Invoicing Details Form */}
-        <form onSubmit={handleSaveSettings} className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4">
+        <form onSubmit={handleSaveSettings} className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-cmc-text flex items-center gap-2">
               <Store className="w-4 h-4 text-cmc-red" />
               <span>Store Profile & Invoicing Details</span>
             </h3>
 
             {isAdmin && (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-800 text-emerald-300 font-semibold">
+              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-semibold">
                 Admin Editable
               </span>
             )}
@@ -250,62 +250,62 @@ export const Settings: React.FC = () => {
 
           <div className="space-y-3 text-xs">
             <div>
-              <label className="block text-cmc-muted mb-1 font-medium">Store Display Name</label>
+              <label className="cmc-label">Store Display Name</label>
               <input
                 type="text"
                 value={settings.shop_name ?? 'CMC Complete Mobile Care'}
                 disabled={!isAdmin || saving}
                 onChange={(e) => handleSettingChange('shop_name', e.target.value)}
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white disabled:opacity-50"
+                className="cmc-input disabled:opacity-50"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-cmc-muted mb-1 font-medium">Shop Address Line</label>
+              <label className="cmc-label">Shop Address Line</label>
               <input
                 type="text"
                 value={settings.shop_address ?? 'Shop No. 12, Wafi Plaza, Near Tower, Ratlam (M.P.)'}
                 disabled={!isAdmin || saving}
                 onChange={(e) => handleSettingChange('shop_address', e.target.value)}
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white disabled:opacity-50"
+                className="cmc-input disabled:opacity-50"
                 required
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-cmc-muted mb-1 font-medium">Primary Contact Phone</label>
+                <label className="cmc-label">Primary Contact Phone</label>
                 <input
                   type="text"
                   value={settings.shop_phone ?? '70004 17142'}
                   disabled={!isAdmin || saving}
                   onChange={(e) => handleSettingChange('shop_phone', e.target.value)}
-                  className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white font-mono disabled:opacity-50"
+                  className="cmc-input font-mono disabled:opacity-50"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-cmc-muted mb-1 font-medium">WhatsApp Support Phone</label>
+                <label className="cmc-label">WhatsApp Support Phone</label>
                 <input
                   type="text"
                   value={settings.shop_whatsapp ?? '70004 17142'}
                   disabled={!isAdmin || saving}
                   onChange={(e) => handleSettingChange('shop_whatsapp', e.target.value)}
-                  className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white font-mono disabled:opacity-50"
+                  className="cmc-input font-mono disabled:opacity-50"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-cmc-muted mb-1 font-medium">Statutory Terms & Disclaimer (Invoices / Job Cards)</label>
+              <label className="cmc-label">Statutory Terms & Disclaimer (Invoices / Job Cards)</label>
               <textarea
                 rows={3}
                 value={settings.terms_conditions ?? '1. Accessories left with device are acknowledged.\n2. CMC is not responsible for data loss during repair.\n3. Physical and liquid damage voids warranty immediately.'}
                 disabled={!isAdmin || saving}
                 onChange={(e) => handleSettingChange('terms_conditions', e.target.value)}
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-xs text-white disabled:opacity-50 resize-none font-sans"
+                className="cmc-input disabled:opacity-50 resize-none font-sans h-20"
               />
             </div>
 
@@ -325,14 +325,14 @@ export const Settings: React.FC = () => {
         </form>
 
         {/* Database Backup & Disaster Recovery (Admin Only) */}
-        <div className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4">
+        <div className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-cmc-text flex items-center gap-2">
               <Database className="w-4 h-4 text-cmc-red" />
               <span>Database Backups & Recovery</span>
             </h3>
 
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-950/70 border border-purple-800 text-purple-300 font-semibold">
+            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-700 dark:text-purple-300 font-semibold">
               Security Tool
             </span>
           </div>
@@ -346,26 +346,26 @@ export const Settings: React.FC = () => {
               <button
                 type="button"
                 onClick={handleDownloadBackup}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cmc-charcoal border border-cmc-border hover:bg-cmc-card hover:border-emerald-800/80 text-white text-xs font-bold transition-all shadow-md"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cmc-card border border-cmc-border hover:border-emerald-600 text-cmc-text text-xs font-bold transition-all shadow-sm"
               >
-                <Download className="w-4 h-4 text-emerald-400" />
+                <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Export System Backup (.json)</span>
               </button>
 
               <div className="pt-3 border-t border-cmc-border space-y-2">
-                <label className="block text-xs font-semibold text-rose-400">Restore System from JSON Backup</label>
+                <label className="block text-xs font-semibold text-rose-600 dark:text-rose-400">Restore System from JSON Backup</label>
                 <input
                   type="file"
                   accept=".json"
                   onChange={(e) => e.target.files && setBackupFile(e.target.files[0])}
                   disabled={restoringBackup}
-                  className="w-full text-xs text-cmc-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-cmc-charcoal file:text-white"
+                  className="w-full text-xs text-cmc-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-cmc-card file:border file:border-cmc-border file:text-cmc-text"
                 />
                 <button
                   type="button"
                   onClick={handleRestoreBackup}
                   disabled={!backupFile || restoringBackup}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 hover:bg-rose-900/60 text-xs font-bold disabled:opacity-40 transition-all"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 hover:bg-rose-600 hover:text-white text-xs font-bold disabled:opacity-40 transition-all"
                 >
                   <Upload className="w-4 h-4" />
                   <span>{restoringBackup ? 'Restoring Database...' : 'Restore Backup File'}</span>
@@ -373,7 +373,7 @@ export const Settings: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-cmc-charcoal/50 border border-cmc-border text-xs text-cmc-muted">
+            <div className="p-4 rounded-xl bg-cmc-card border border-cmc-border text-xs text-cmc-muted">
               Database export and restore operations require Administrator security privileges.
             </div>
           )}
@@ -382,10 +382,10 @@ export const Settings: React.FC = () => {
 
       {/* Staff Accounts Management Table (Admin Only) */}
       {isAdmin && (
-        <div className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4">
+        <div className="p-6 rounded-2xl bg-cmc-card border border-cmc-border space-y-4 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-cmc-text flex items-center gap-2">
                 <Users className="w-4 h-4 text-cmc-red" />
                 <span>Staff Account Access & Management</span>
               </h3>
@@ -405,7 +405,7 @@ export const Settings: React.FC = () => {
 
           <div className="overflow-x-auto rounded-xl border border-cmc-border">
             <table className="w-full text-left text-xs">
-              <thead className="bg-cmc-charcoal text-cmc-muted border-b border-cmc-border uppercase font-bold">
+              <thead className="bg-cmc-card border-b border-cmc-border text-cmc-muted uppercase font-bold">
                 <tr>
                   <th className="p-3">Username</th>
                   <th className="p-3">Full Name</th>
@@ -422,23 +422,23 @@ export const Settings: React.FC = () => {
                   </tr>
                 ) : (
                   employees.map((emp) => (
-                    <tr key={emp.id} className="hover:bg-cmc-card-hover">
-                      <td className="p-3 font-mono font-bold text-white">{emp.username}</td>
-                      <td className="p-3 text-gray-200">{emp.name}</td>
+                    <tr key={emp.id} className="hover:bg-cmc-card-hover transition-colors">
+                      <td className="p-3 font-mono font-bold text-cmc-text">{emp.username}</td>
+                      <td className="p-3 text-cmc-text font-medium">{emp.name}</td>
                       <td className="p-3">
                         <span
                           className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
                             emp.role === 'ADMIN'
-                              ? 'bg-purple-950/70 text-purple-300 border border-purple-800'
-                              : 'bg-blue-950/70 text-blue-300 border border-blue-800'
+                              ? 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/30'
+                              : 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/30'
                           }`}
                         >
                           {emp.role}
                         </span>
                       </td>
                       <td className="p-3">
-                        <span className="font-semibold text-emerald-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                           Active
                         </span>
                       </td>
@@ -455,76 +455,76 @@ export const Settings: React.FC = () => {
       <Modal isOpen={showUserModal} onClose={() => setShowUserModal(false)} title="Create Staff User Account">
         <form onSubmit={handleCreateEmployee} className="space-y-4 text-xs">
           {userError && (
-            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200">
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 font-medium">
               {userError}
             </div>
           )}
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Username *</label>
+            <label className="cmc-label">Username <span className="text-cmc-red">*</span></label>
             <input
               type="text"
               value={newUsername}
               onChange={(e) => setNewUsername(e.target.value)}
               placeholder="e.g. staff1"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input font-mono"
               required
               disabled={creatingUser}
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Full Name *</label>
+            <label className="cmc-label">Full Name <span className="text-cmc-red">*</span></label>
             <input
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="e.g. Amit Kumar"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
               required
               disabled={creatingUser}
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Password *</label>
+            <label className="cmc-label">Password <span className="text-cmc-red">*</span></label>
             <input
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input font-mono"
               required
               disabled={creatingUser}
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">User Role</label>
+            <label className="cmc-label">User Role</label>
             <select
               value={newRole}
               onChange={(e) => setNewRole(e.target.value as any)}
               disabled={creatingUser}
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
             >
               <option value="EMPLOYEE">Employee (Operational Access Only)</option>
               <option value="ADMIN">Admin (Full Financial & System Access)</option>
             </select>
           </div>
 
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex justify-end gap-3 pt-4 border-t border-cmc-border">
             <button
               type="button"
               onClick={() => setShowUserModal(false)}
               disabled={creatingUser}
-              className="px-4 py-2 rounded-xl bg-cmc-charcoal border border-cmc-border text-gray-300 hover:text-white"
+              className="cmc-btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creatingUser}
-              className="px-5 py-2 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold disabled:opacity-50 transition-all shadow-md shadow-cmc-red/20"
             >
               {creatingUser ? 'Creating...' : 'Create Account'}
             </button>

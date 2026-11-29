@@ -82,7 +82,7 @@ export const Expenses: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white flex items-center gap-2">
+          <h1 className="text-2xl font-black text-cmc-text flex items-center gap-2">
             <DollarSign className="w-6 h-6 text-cmc-red" />
             <span>Shop Expense Management (Admin Only)</span>
           </h1>
@@ -101,15 +101,15 @@ export const Expenses: React.FC = () => {
       </div>
 
       {/* Expense Summary Banner */}
-      <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border flex items-center justify-between">
+      <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
         <div>
           <div className="text-xs text-cmc-muted font-medium">Total Logged Expenses</div>
-          <div className="text-3xl font-black text-rose-400 mt-1">₹{Number(totalExpenses).toFixed(2)}</div>
+          <div className="text-3xl font-black text-rose-600 dark:text-rose-400 mt-1">₹{Number(totalExpenses).toFixed(2)}</div>
         </div>
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="bg-cmc-charcoal border border-cmc-border rounded-xl px-3 py-2 text-xs text-white"
+          className="bg-cmc-card border border-cmc-border rounded-xl px-3 py-2 text-xs text-cmc-text focus:outline-none focus:border-cmc-red"
         >
           <option value="">All Categories</option>
           <option value="Spare Parts Purchase">Spare Parts Purchase</option>
@@ -123,10 +123,10 @@ export const Expenses: React.FC = () => {
       </div>
 
       {/* Expenses Table */}
-      <div className="bg-cmc-card border border-cmc-border rounded-2xl overflow-hidden">
+      <div className="bg-cmc-card border border-cmc-border rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cmc-charcoal text-cmc-muted border-b border-cmc-border uppercase tracking-wider font-bold">
+            <thead className="bg-cmc-card border-b border-cmc-border text-cmc-muted uppercase tracking-wider font-bold">
               <tr>
                 <th className="p-4">Date</th>
                 <th className="p-4">Category</th>
@@ -148,17 +148,18 @@ export const Expenses: React.FC = () => {
               ) : (
                 expenses.map((exp) => (
                   <tr key={exp.id} className="hover:bg-cmc-card-hover transition-colors">
-                    <td className="p-4 font-mono text-gray-300">
+                    <td className="p-4 font-mono text-cmc-text font-medium">
                       {new Date(exp.expense_date).toLocaleDateString('en-IN')}
                     </td>
-                    <td className="p-4 font-semibold text-white">{exp.category}</td>
+                    <td className="p-4 font-semibold text-cmc-text">{exp.category}</td>
                     <td className="p-4 text-cmc-muted">{exp.description}</td>
-                    <td className="p-4 text-gray-400">{exp.supplier_reference || '-'}</td>
-                    <td className="p-4 font-mono font-bold text-rose-400">₹{Number(exp.amount).toFixed(2)}</td>
+                    <td className="p-4 text-cmc-muted font-mono">{exp.supplier_reference || '-'}</td>
+                    <td className="p-4 font-mono font-bold text-rose-600 dark:text-rose-400">₹{Number(exp.amount).toFixed(2)}</td>
                     <td className="p-4 text-right">
                       <button
                         onClick={() => handleDeleteExpense(exp.id)}
-                        className="p-1.5 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-400 hover:bg-rose-900"
+                        className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition-all"
+                        aria-label="Delete expense"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -174,14 +175,14 @@ export const Expenses: React.FC = () => {
       {/* Add Expense Modal */}
       <Modal isOpen={showAddModal} onClose={() => setShowAddModal(false)} title="Record Shop Expense">
         <form onSubmit={handleAddExpense} className="space-y-4 text-xs">
-          {error && <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200">{error}</div>}
+          {error && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 font-medium">{error}</div>}
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Expense Category *</label>
+            <label className="cmc-label">Expense Category <span className="text-cmc-red">*</span></label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
             >
               <option value="Spare Parts Purchase">Spare Parts Purchase</option>
               <option value="Shop Rent">Shop Rent</option>
@@ -194,51 +195,51 @@ export const Expenses: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Amount (₹) *</label>
+            <label className="cmc-label">Amount (₹) <span className="text-cmc-red">*</span></label>
             <input
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="e.g. 1500"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input font-mono"
               required
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Description *</label>
+            <label className="cmc-label">Description <span className="text-cmc-red">*</span></label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Purchased 5 Samsung displays from Ratlam supplier"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input"
               required
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-300 mb-1">Supplier / Invoice Ref</label>
+            <label className="cmc-label">Supplier / Invoice Ref</label>
             <input
               type="text"
               value={supplierRef}
               onChange={(e) => setSupplierRef(e.target.value)}
               placeholder="e.g. Bill #492"
-              className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl p-2.5 text-sm text-white"
+              className="cmc-input font-mono"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex justify-end gap-3 pt-4 border-t border-cmc-border">
             <button
               type="button"
               onClick={() => setShowAddModal(false)}
-              className="px-4 py-2 rounded-xl bg-cmc-charcoal border border-cmc-border text-gray-300"
+              className="cmc-btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold"
+              className="px-5 py-2.5 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white font-bold transition-all shadow-md shadow-cmc-red/20"
             >
               Record Expense
             </button>

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { MobileNav } from './components/MobileNav';
@@ -16,11 +17,13 @@ import { Billing } from './pages/Billing';
 import { Expenses } from './pages/Expenses';
 import { WhatsAppLogs } from './pages/WhatsAppLogs';
 import { ContactImport } from './pages/ContactImport';
+import { Campaigns } from './pages/Campaigns';
 import { Reports } from './pages/Reports';
 import { Settings } from './pages/Settings';
 
 const ProtectedLayout: React.FC = () => {
   const { user, loading } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   if (loading) {
     return (
@@ -35,13 +38,13 @@ const ProtectedLayout: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-screen bg-cmc-dark flex flex-col overflow-hidden">
+    <div className="h-screen w-screen bg-cmc-dark text-cmc-text flex flex-col overflow-hidden transition-colors duration-150">
       <NetworkStatusBanner />
       <ForcePasswordChangeModal />
-      <Header />
+      <Header onMenuToggle={() => setMobileMenuOpen(prev => !prev)} />
       <div className="flex flex-1 min-h-0 relative overflow-hidden">
-        <Sidebar />
-        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-20 md:pb-6">
+        <Sidebar mobileOpen={mobileMenuOpen} onMobileClose={() => setMobileMenuOpen(false)} />
+        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2.5 sm:p-4 md:p-6 pb-24 md:pb-6">
           <div className="max-w-7xl mx-auto w-full">
             <Routes>
               <Route path="/" element={<Dashboard />} />
@@ -51,6 +54,7 @@ const ProtectedLayout: React.FC = () => {
               <Route path="/billing" element={<Billing />} />
               <Route path="/expenses" element={<Expenses />} />
               <Route path="/whatsapp-logs" element={<WhatsAppLogs />} />
+              <Route path="/campaigns" element={<Campaigns />} />
               <Route path="/contacts-import" element={<ContactImport />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/settings" element={<Settings />} />
@@ -59,21 +63,23 @@ const ProtectedLayout: React.FC = () => {
           </div>
         </main>
       </div>
-      <MobileNav />
+      <MobileNav onMoreClick={() => setMobileMenuOpen(prev => !prev)} isMoreOpen={mobileMenuOpen} />
     </div>
   );
 };
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <HashRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/*" element={<ProtectedLayout />} />
-        </Routes>
-      </HashRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <HashRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/*" element={<ProtectedLayout />} />
+          </Routes>
+        </HashRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 };
 

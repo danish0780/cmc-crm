@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { Logo } from '../components/Logo';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { Lock, User as UserIcon, ShieldAlert } from 'lucide-react';
 
 export const Login: React.FC = () => {
@@ -52,11 +53,15 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-hex-pattern flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-cmc-card border border-cmc-border rounded-3xl shadow-2xl overflow-hidden p-8 space-y-6">
+    <div className="min-h-screen bg-hex-pattern flex items-center justify-center p-3 sm:p-4 relative transition-colors duration-150">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+
+      <div className="w-full max-w-md bg-cmc-card border border-cmc-border rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-8 space-y-6 transition-colors duration-150">
         <div className="flex flex-col items-center text-center space-y-3">
-          <Logo size="lg" />
-          <h2 className="text-xl font-bold text-white tracking-tight pt-2">
+          <Logo size="xl" layout="vertical" showSubtext={true} />
+          <h2 className="text-xl font-bold text-cmc-text tracking-tight pt-1">
             Sign In to CRM
           </h2>
           <p className="text-xs text-cmc-muted">
@@ -73,7 +78,7 @@ export const Login: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-300 mb-1.5">
+            <label className="block text-xs font-semibold text-cmc-text mb-1.5">
               Username
             </label>
             <div className="relative">
@@ -83,14 +88,14 @@ export const Login: React.FC = () => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter username"
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-cmc-muted focus:outline-none focus:border-cmc-red focus:ring-1 focus:ring-cmc-red transition-all"
+                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl py-2.5 pl-10 pr-4 text-sm text-cmc-text placeholder-cmc-muted focus:outline-none focus:border-cmc-red focus:ring-1 focus:ring-cmc-red transition-all"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-300 mb-1.5">
+            <label className="block text-xs font-semibold text-cmc-text mb-1.5">
               Password
             </label>
             <div className="relative">
@@ -100,7 +105,7 @@ export const Login: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
-                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-cmc-muted focus:outline-none focus:border-cmc-red focus:ring-1 focus:ring-cmc-red transition-all"
+                className="w-full bg-cmc-charcoal border border-cmc-border rounded-xl py-2.5 pl-10 pr-4 text-sm text-cmc-text placeholder-cmc-muted focus:outline-none focus:border-cmc-red focus:ring-1 focus:ring-cmc-red transition-all"
                 required
               />
             </div>
@@ -116,7 +121,7 @@ export const Login: React.FC = () => {
         </form>
 
         {/* Quick Demo Credentials Buttons */}
-        <div className="pt-4 border-t border-cmc-border/60">
+        <div className="pt-4 border-t border-cmc-border">
           <div className="text-[11px] text-center text-cmc-muted font-medium mb-2">
             Quick Test Accounts:
           </div>
@@ -124,14 +129,14 @@ export const Login: React.FC = () => {
             <button
               type="button"
               onClick={() => setDemoCredentials('admin')}
-              className="px-3 py-2 rounded-xl bg-purple-950/40 border border-purple-800/40 text-purple-300 hover:bg-purple-900/50 text-xs font-semibold transition-all"
+              className="px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-300 hover:bg-purple-500/20 text-xs font-semibold transition-all"
             >
               Admin Demo
             </button>
             <button
               type="button"
               onClick={() => setDemoCredentials('employee')}
-              className="px-3 py-2 rounded-xl bg-blue-950/40 border border-blue-800/40 text-blue-300 hover:bg-blue-900/50 text-xs font-semibold transition-all"
+              className="px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-600 dark:text-blue-300 hover:bg-blue-500/20 text-xs font-semibold transition-all"
             >
               Employee Demo
             </button>

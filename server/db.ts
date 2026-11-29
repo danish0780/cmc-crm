@@ -212,6 +212,7 @@ export function initDb() {
       name TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL CHECK(role IN ('ADMIN', 'EMPLOYEE')),
+      can_backdate_repairs INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -428,6 +429,19 @@ export function initDb() {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     );
   `);
+
+  // Migration: Ensure can_backdate_repairs column exists in users
+  try {
+    if (sqliteDb) {
+      const userColumns = sqliteDb.pragma('table_info(users)') as any[];
+      const hasBackdate = userColumns.some(col => col.name === 'can_backdate_repairs');
+      if (!hasBackdate) {
+        sqliteDb.exec('ALTER TABLE users ADD COLUMN can_backdate_repairs INTEGER NOT NULL DEFAULT 0');
+      }
+    }
+  } catch (mErr) {
+    console.error('Migration error for can_backdate_repairs:', mErr);
+  }
 
   // Bootstrap default admin if users table is empty
   try {

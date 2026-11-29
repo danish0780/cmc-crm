@@ -123,7 +123,7 @@ export const HeaderDownloads: React.FC = () => {
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${
           isOpen
             ? 'bg-cmc-red text-white border-cmc-red shadow-md shadow-cmc-red/20'
-            : 'bg-cmc-card border-cmc-border text-gray-200 hover:text-white hover:border-cmc-red/50 hover:bg-cmc-card-hover'
+            : 'bg-cmc-card border-cmc-border text-cmc-text hover:border-cmc-red/50 hover:bg-cmc-card-hover'
         }`}
         title="Download CMC Native Applications"
       >
@@ -136,12 +136,12 @@ export const HeaderDownloads: React.FC = () => {
       {isOpen && (
         <div
           id="header-downloads-menu"
-          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-cmc-charcoal/95 border border-cmc-border backdrop-blur-xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
+          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-cmc-card border border-cmc-border shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
         >
           {/* Menu Header */}
-          <div className="p-3.5 border-b border-cmc-border/60 flex items-center justify-between bg-cmc-dark/40">
+          <div className="p-3.5 border-b border-cmc-border flex items-center justify-between bg-cmc-card">
             <div>
-              <div className="text-xs font-bold text-white flex items-center gap-1.5">
+              <div className="text-xs font-bold text-cmc-text flex items-center gap-1.5">
                 <Download className="w-3.5 h-3.5 text-cmc-red" />
                 <span>CMC Applications</span>
               </div>
@@ -153,7 +153,7 @@ export const HeaderDownloads: React.FC = () => {
             <button
               onClick={fetchReleases}
               disabled={loading}
-              className="p-1 rounded-lg hover:bg-cmc-card text-cmc-muted hover:text-white transition-colors"
+              className="p-1 rounded-lg hover:bg-cmc-card-hover text-cmc-muted hover:text-cmc-text transition-colors"
               title="Refresh releases"
             >
               <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
@@ -161,8 +161,8 @@ export const HeaderDownloads: React.FC = () => {
           </div>
 
           {downloadError && (
-            <div className="p-3 bg-rose-950/70 border-b border-rose-800 text-[11px] text-rose-200 flex items-start gap-2">
-              <AlertCircle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0 mt-0.5" />
+            <div className="p-3 bg-rose-500/10 border-b border-rose-500/30 text-[11px] text-rose-600 dark:text-rose-200 flex items-start gap-2">
+              <AlertCircle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0 mt-0.5" />
               <span>{downloadError}</span>
             </div>
           )}
@@ -173,14 +173,14 @@ export const HeaderDownloads: React.FC = () => {
             {showAndroid && (
               <div
                 id="header-download-android-item"
-                className="p-3 rounded-xl bg-cmc-card/70 border border-cmc-border/60 hover:border-emerald-800/80 transition-all flex items-center justify-between gap-3"
+                className="p-3 rounded-xl bg-cmc-card border border-cmc-border hover:border-emerald-500/80 transition-all flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 flex-shrink-0">
                     <Smartphone className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-white truncate">Android APK</div>
+                    <div className="text-xs font-bold text-cmc-text truncate">Android APK</div>
                     <div className="text-[10px] text-cmc-muted truncate">
                       Shop Floor Mobile & Tablet App {formatSize(androidAsset?.sizeBytes) && `(${formatSize(androidAsset?.sizeBytes)})`}
                     </div>
@@ -191,7 +191,7 @@ export const HeaderDownloads: React.FC = () => {
                   id="header-btn-download-android"
                   onClick={() => handleDownload('android', androidUrl, androidAsset?.name || 'CMC-Mobile-Care-1.0.0.apk')}
                   disabled={downloadingPlatform === 'android'}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-800/80 text-emerald-300 hover:bg-emerald-900/80 text-xs font-bold flex items-center gap-1.5 flex-shrink-0 disabled:opacity-50 transition-all"
+                  className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white text-xs font-bold flex items-center gap-1.5 flex-shrink-0 disabled:opacity-50 transition-all"
                 >
                   <Download className="w-3 h-3" />
                   <span>{downloadingPlatform === 'android' ? 'Starting...' : 'Download APK'}</span>
@@ -203,14 +203,14 @@ export const HeaderDownloads: React.FC = () => {
             {showWindows && (
               <div
                 id="header-download-windows-item"
-                className="p-3 rounded-xl bg-cmc-card/70 border border-cmc-border/60 hover:border-blue-800/80 transition-all flex items-center justify-between gap-3"
+                className="p-3 rounded-xl bg-cmc-card border border-cmc-border hover:border-blue-500/80 transition-all flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-blue-950/80 border border-blue-800 flex items-center justify-center text-blue-400 flex-shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 flex-shrink-0">
                     <Monitor className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-white truncate">Windows Desktop (EXE)</div>
+                    <div className="text-xs font-bold text-cmc-text truncate">Windows Desktop (EXE)</div>
                     <div className="text-[10px] text-cmc-muted truncate">
                       Countertop POS Station {formatSize(windowsAsset?.sizeBytes) && `(${formatSize(windowsAsset?.sizeBytes)})`}
                     </div>

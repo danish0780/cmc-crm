@@ -37,7 +37,7 @@ export async function authenticateUser(req: AuthenticatedRequest, res: Response,
 
     // Verify user exists and is active
     const user = await queryOne<any>(`
-      SELECT id, username, name, role, is_active FROM users WHERE id = ?
+      SELECT id, username, name, role, is_active, can_backdate_repairs FROM users WHERE id = ?
     `, [payload.userId]);
 
     if (!user || !user.is_active) {
@@ -49,6 +49,7 @@ export async function authenticateUser(req: AuthenticatedRequest, res: Response,
       username: user.username,
       name: user.name,
       role: user.role,
+      canBackdateRepairs: user.role === 'ADMIN' || Boolean(user.can_backdate_repairs),
       sessionId: payload.sessionId,
     };
 

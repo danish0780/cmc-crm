@@ -6,40 +6,40 @@ interface BadgeProps {
 }
 
 export const StatusBadge: React.FC<BadgeProps> = ({ status }) => {
-  let colorClasses = 'bg-gray-800 text-gray-300 border-gray-700';
+  let colorClasses = 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30';
   let label = status;
 
   switch (status) {
     case 'NOT_STARTED':
-      colorClasses = 'bg-amber-950/60 text-amber-300 border-amber-800/60';
+      colorClasses = 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30';
       label = 'Not Started';
       break;
     case 'IN_PROGRESS':
-      colorClasses = 'bg-blue-950/60 text-blue-300 border-blue-800/60';
+      colorClasses = 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30';
       label = 'In Progress';
       break;
     case 'DONE':
-      colorClasses = 'bg-emerald-950/60 text-emerald-300 border-emerald-800/60';
+      colorClasses = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
       label = 'Done';
       break;
     case 'UNPAID':
-      colorClasses = 'bg-rose-950/60 text-rose-300 border-rose-800/60';
+      colorClasses = 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30';
       label = 'Unpaid';
       break;
     case 'PARTIAL':
-      colorClasses = 'bg-orange-950/60 text-orange-300 border-orange-800/60';
+      colorClasses = 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30';
       label = 'Partial';
       break;
     case 'PAID':
-      colorClasses = 'bg-emerald-950/60 text-emerald-300 border-emerald-800/60';
+      colorClasses = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
       label = 'Paid';
       break;
     case 'ADMIN':
-      colorClasses = 'bg-purple-950/60 text-purple-300 border-purple-800/60';
+      colorClasses = 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30';
       label = 'Admin';
       break;
     case 'EMPLOYEE':
-      colorClasses = 'bg-slate-800 text-slate-300 border-slate-700';
+      colorClasses = 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30';
       label = 'Employee';
       break;
   }

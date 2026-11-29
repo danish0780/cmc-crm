@@ -11,6 +11,14 @@ const config: CapacitorConfig = {
   plugins: {
     CapacitorContacts: {
       permissionType: 'contacts'
+    },
+    SplashScreen: {
+      launchShowDuration: 2000,
+      launchAutoHide: true,
+      backgroundColor: '#010310',
+      androidSplashResourceName: 'splash',
+      androidScaleType: 'CENTER_CROP',
+      showSpinner: false
     }
   }
 };

@@ -9,12 +9,9 @@ import {
   Clock,
   AlertCircle,
   IndianRupee,
-  TrendingUp,
-  Package,
-  AlertTriangle,
   Plus,
   Users,
-  Search,
+  AlertTriangle,
 } from 'lucide-react';
 import { RepairJob } from '../types';
 
@@ -58,29 +55,29 @@ export const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-cmc-charcoal via-cmc-card to-cmc-charcoal p-6 rounded-2xl border border-cmc-border">
+    <div className="space-y-3 sm:space-y-6">
+      {/* Header Banner - Compact on mobile */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-cmc-card via-cmc-card to-cmc-card-hover p-3.5 sm:p-5 rounded-2xl border border-cmc-border shadow-sm">
         <div>
-          <h1 className="text-2xl font-black text-white flex items-center gap-2">
+          <h1 className="text-lg sm:text-2xl font-black text-cmc-text flex items-center gap-2">
             Welcome, <span className="text-cmc-red">{user?.name}</span> 👋
           </h1>
-          <p className="text-xs text-cmc-muted mt-1">
-            Shop Operations Overview • Asia/Kolkata Business Time ({counts?.date || new Date().toISOString().split('T')[0]})
+          <p className="text-[11px] sm:text-xs text-cmc-muted mt-0.5">
+            Shop Operations Overview • ({counts?.date || new Date().toISOString().split('T')[0]})
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
           <Link
-            to="/repairs?action=new"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white text-xs font-bold shadow-lg shadow-cmc-red/25 transition-all"
+            to="/repairs"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cmc-red hover:bg-cmc-red-hover text-white text-xs font-bold shadow-md shadow-cmc-red/25 transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>New Repair Job</span>
           </Link>
           <Link
-            to="/customers?action=new"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cmc-card border border-cmc-border hover:bg-cmc-border text-white text-xs font-semibold transition-all"
+            to="/customers"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cmc-card border border-cmc-border hover:bg-cmc-card-hover text-cmc-text text-xs font-semibold transition-all"
           >
             <Users className="w-4 h-4" />
             <span>Add Customer</span>
@@ -88,91 +85,91 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Operational Cards Grid (Visible to both Admin & Employee) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border flex items-center justify-between">
+      {/* Operational Cards Grid (2 columns on mobile, 4 on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="p-3 sm:p-5 rounded-2xl bg-cmc-card border border-cmc-border flex flex-col sm:flex-row sm:items-center justify-between shadow-sm">
           <div>
-            <div className="text-xs font-medium text-cmc-muted">Mobiles Received Today</div>
-            <div className="text-2xl font-black text-white mt-1">{counts?.receivedToday ?? 0}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-cmc-muted truncate">Received Today</div>
+            <div className="text-lg sm:text-2xl font-black text-cmc-text mt-0.5">{counts?.receivedToday ?? 0}</div>
           </div>
-          <div className="p-3 rounded-xl bg-blue-950/50 text-blue-400 border border-blue-800/40">
-            <Wrench className="w-6 h-6" />
+          <div className="hidden sm:flex p-3 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20">
+            <Wrench className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border flex items-center justify-between">
+        <div className="p-3 sm:p-5 rounded-2xl bg-cmc-card border border-cmc-border flex flex-col sm:flex-row sm:items-center justify-between shadow-sm">
           <div>
-            <div className="text-xs font-medium text-cmc-muted">Mobiles Completed Today</div>
-            <div className="text-2xl font-black text-emerald-400 mt-1">{counts?.completedToday ?? 0}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-cmc-muted truncate">Completed Today</div>
+            <div className="text-lg sm:text-2xl font-black text-emerald-500 mt-0.5">{counts?.completedToday ?? 0}</div>
           </div>
-          <div className="p-3 rounded-xl bg-emerald-950/50 text-emerald-400 border border-emerald-800/40">
-            <CheckCircle2 className="w-6 h-6" />
+          <div className="hidden sm:flex p-3 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border flex items-center justify-between">
+        <div className="p-3 sm:p-5 rounded-2xl bg-cmc-card border border-cmc-border flex flex-col sm:flex-row sm:items-center justify-between shadow-sm">
           <div>
-            <div className="text-xs font-medium text-cmc-muted">In Progress Repairs</div>
-            <div className="text-2xl font-black text-amber-400 mt-1">{counts?.inProgress ?? 0}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-cmc-muted truncate">In Progress</div>
+            <div className="text-lg sm:text-2xl font-black text-amber-500 mt-0.5">{counts?.inProgress ?? 0}</div>
           </div>
-          <div className="p-3 rounded-xl bg-amber-950/50 text-amber-400 border border-amber-800/40">
-            <Clock className="w-6 h-6" />
+          <div className="hidden sm:flex p-3 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
+            <Clock className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-cmc-card border border-cmc-border flex items-center justify-between">
+        <div className="p-3 sm:p-5 rounded-2xl bg-cmc-card border border-cmc-border flex flex-col sm:flex-row sm:items-center justify-between shadow-sm">
           <div>
-            <div className="text-xs font-medium text-cmc-muted">Not Started Jobs</div>
-            <div className="text-2xl font-black text-gray-300 mt-1">{counts?.notStarted ?? 0}</div>
+            <div className="text-[11px] sm:text-xs font-medium text-cmc-muted truncate">Not Started</div>
+            <div className="text-lg sm:text-2xl font-black text-cmc-text mt-0.5">{counts?.notStarted ?? 0}</div>
           </div>
-          <div className="p-3 rounded-xl bg-gray-800/60 text-gray-400 border border-gray-700/60">
-            <AlertCircle className="w-6 h-6" />
+          <div className="hidden sm:flex p-3 rounded-xl bg-gray-500/10 text-cmc-muted border border-cmc-border">
+            <AlertCircle className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       {/* ADMIN ONLY FINANCIAL CARDS SECTION */}
       {isAdmin && financials && (
-        <div className="space-y-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
-            <IndianRupee className="w-4 h-4" />
+        <div className="space-y-2.5">
+          <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
+            <IndianRupee className="w-3.5 h-3.5" />
             <span>Financial Insights (Admin Only)</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-950/40 to-cmc-card border border-purple-800/50">
-              <div className="text-xs font-medium text-purple-300">Today's Collections</div>
-              <div className="text-2xl font-black text-white mt-1">₹{Number(financials.todayCollection).toFixed(2)}</div>
-              <div className="text-[10px] text-purple-400 mt-1">Cash & UPI Received</div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="p-3 sm:p-5 rounded-2xl bg-purple-500/10 border border-purple-500/30 shadow-sm">
+              <div className="text-[11px] sm:text-xs font-medium text-purple-600 dark:text-purple-400 truncate">Today Collections</div>
+              <div className="text-base sm:text-2xl font-black text-cmc-text mt-0.5">₹{Number(financials.todayCollection).toFixed(2)}</div>
+              <div className="text-[9px] sm:text-[10px] text-cmc-muted mt-0.5">Cash & UPI</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-blue-950/40 to-cmc-card border border-blue-800/50">
-              <div className="text-xs font-medium text-blue-300">Today's Invoiced Revenue</div>
-              <div className="text-2xl font-black text-white mt-1">₹{Number(financials.todayInvoiced).toFixed(2)}</div>
-              <div className="text-[10px] text-blue-400 mt-1">Total Billing Generated</div>
+            <div className="p-3 sm:p-5 rounded-2xl bg-blue-500/10 border border-blue-500/30 shadow-sm">
+              <div className="text-[11px] sm:text-xs font-medium text-blue-600 dark:text-blue-400 truncate">Invoiced Revenue</div>
+              <div className="text-base sm:text-2xl font-black text-cmc-text mt-0.5">₹{Number(financials.todayInvoiced).toFixed(2)}</div>
+              <div className="text-[9px] sm:text-[10px] text-cmc-muted mt-0.5">Total Invoiced</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-rose-950/40 to-cmc-card border border-rose-800/50">
-              <div className="text-xs font-medium text-rose-300">Outstanding Balance</div>
-              <div className="text-2xl font-black text-rose-400 mt-1">₹{Number(financials.totalReceivables).toFixed(2)}</div>
-              <div className="text-[10px] text-rose-400/80 mt-1">Uncollected Receivables</div>
+            <div className="p-3 sm:p-5 rounded-2xl bg-rose-500/10 border border-rose-500/30 shadow-sm">
+              <div className="text-[11px] sm:text-xs font-medium text-rose-600 dark:text-rose-400 truncate">Balance Due</div>
+              <div className="text-base sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-0.5">₹{Number(financials.totalReceivables).toFixed(2)}</div>
+              <div className="text-[9px] sm:text-[10px] text-cmc-muted mt-0.5">Receivables</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-cmc-card border border-emerald-800/50">
-              <div className="text-xs font-medium text-emerald-300">Estimated Profit (Month)</div>
-              <div className="text-2xl font-black text-emerald-400 mt-1">₹{Number(financials.estimatedProfit).toFixed(2)}</div>
-              <div className="text-[10px] text-emerald-400/80 mt-1">Collections minus Expenses</div>
+            <div className="p-3 sm:p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 shadow-sm">
+              <div className="text-[11px] sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 truncate">Est. Profit</div>
+              <div className="text-base sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">₹{Number(financials.estimatedProfit).toFixed(2)}</div>
+              <div className="text-[9px] sm:text-[10px] text-cmc-muted mt-0.5">Month Net</div>
             </div>
           </div>
         </div>
       )}
 
       {/* Main Grid: Recent Jobs & Low Stock Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Recent Repair Jobs (2 Columns) */}
-        <div className="lg:col-span-2 bg-cmc-card border border-cmc-border rounded-2xl p-5 space-y-4">
+        <div className="lg:col-span-2 bg-cmc-card border border-cmc-border rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <h3 className="text-base font-bold text-cmc-text flex items-center gap-2">
               <Wrench className="w-5 h-5 text-cmc-red" />
               <span>Recent Repair Jobs</span>
             </h3>
@@ -181,9 +178,9 @@ export const Dashboard: React.FC = () => {
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-cmc-charcoal text-cmc-muted border-b border-cmc-border">
+          <div className="overflow-x-auto rounded-xl border border-cmc-border">
+            <table className="w-full text-left text-xs min-w-[500px]">
+              <thead className="bg-cmc-charcoal text-cmc-muted border-b border-cmc-border uppercase font-semibold">
                 <tr>
                   <th className="p-3">Job ID</th>
                   <th className="p-3">Customer</th>
@@ -192,7 +189,7 @@ export const Dashboard: React.FC = () => {
                   <th className="p-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cmc-border/60">
+              <tbody className="divide-y divide-cmc-border">
                 {recentJobs.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="p-6 text-center text-cmc-muted">
@@ -202,16 +199,16 @@ export const Dashboard: React.FC = () => {
                 ) : (
                   recentJobs.map((job) => (
                     <tr key={job.id} className="hover:bg-cmc-card-hover transition-colors">
-                      <td className="p-3 font-mono font-bold text-white">
+                      <td className="p-3 font-mono font-bold text-cmc-text">
                         <Link to={`/repairs?id=${job.id}`} className="hover:text-cmc-red">
                           {job.id}
                         </Link>
                       </td>
-                      <td className="p-3 text-gray-200">
+                      <td className="p-3 text-cmc-text">
                         <div className="font-semibold">{job.customer_name}</div>
                         <div className="text-[10px] text-cmc-muted">{job.customer_phone}</div>
                       </td>
-                      <td className="p-3 text-gray-300">{job.brand} {job.model}</td>
+                      <td className="p-3 text-cmc-muted">{job.brand} {job.model}</td>
                       <td className="p-3 text-cmc-muted max-w-[150px] truncate">{job.reported_problem}</td>
                       <td className="p-3">
                         <StatusBadge status={job.status} />
@@ -225,13 +222,13 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Low Stock Inventory Alerts Sidebar (1 Column) */}
-        <div className="bg-cmc-card border border-cmc-border rounded-2xl p-5 space-y-4">
+        <div className="bg-cmc-card border border-cmc-border rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-400" />
+            <h3 className="text-base font-bold text-cmc-text flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-500" />
               <span>Low Stock Alerts</span>
             </h3>
-            <Link to="/inventory" className="text-xs font-semibold text-amber-400 hover:underline">
+            <Link to="/inventory" className="text-xs font-semibold text-amber-500 hover:underline">
               Inventory →
             </Link>
           </div>
@@ -245,14 +242,14 @@ export const Dashboard: React.FC = () => {
               lowStock.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3 rounded-xl bg-amber-950/30 border border-amber-800/40 flex items-center justify-between text-xs"
+                  className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-xs"
                 >
                   <div>
-                    <div className="font-bold text-gray-200">{item.name}</div>
+                    <div className="font-bold text-cmc-text">{item.name}</div>
                     <div className="text-[10px] text-cmc-muted">{item.category}</div>
                   </div>
                   <div className="text-right">
-                    <span className="font-mono font-bold text-amber-400 text-sm">{item.quantity} units left</span>
+                    <span className="font-mono font-bold text-amber-500 text-sm">{item.quantity} units left</span>
                     <div className="text-[10px] text-cmc-muted">Min: {item.min_threshold}</div>
                   </div>
                 </div>
